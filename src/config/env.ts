@@ -1,0 +1,71 @@
+import { z } from "zod";
+
+const serverEnvSchema = z.object({
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+  DATABASE_URL: z.string().trim().optional(),
+  DIRECT_URL: z.string().trim().optional(),
+  PGLITE_DATA_DIR: z.string().trim().default("./data/pglite"),
+  DATABASE_SSL: z.enum(["auto", "require", "disable"]).default("auto"),
+  DATABASE_PREPARE: z.enum(["auto", "true", "false"]).default("auto"),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).optional(),
+  DATABASE_AUTO_MIGRATE: z.enum(["auto", "true", "false"]).default("auto"),
+  SESSION_SECRET: z
+    .string()
+    .min(16, "SESSION_SECRET must be at least 16 characters")
+    .default("dev-only-change-me-before-production-32chars"),
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+  ENABLE_DEMO_SEED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  NEXT_PUBLIC_APP_URL: z.string().trim().default("http://localhost:3000"),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+let cachedEnv: ServerEnv | null = null;
+
+export function getServerEnv(): ServerEnv {
+  if (cachedEnv) {
+    return cachedEnv;
+  }
+
+  const parsed = serverEnvSchema.safeParse({
+    NODE_ENV: process.env.NODE_ENV,
+    DATABASE_URL: process.env.DATABASE_URL || undefined,
+    DIRECT_URL: process.env.DIRECT_URL || undefined,
+    PGLITE_DATA_DIR: process.env.PGLITE_DATA_DIR || undefined,
+    DATABASE_SSL: process.env.DATABASE_SSL || undefined,
+    DATABASE_PREPARE: process.env.DATABASE_PREPARE || undefined,
+    DATABASE_POOL_MAX: process.env.DATABASE_POOL_MAX || undefined,
+    DATABASE_AUTO_MIGRATE: process.env.DATABASE_AUTO_MIGRATE || undefined,
+    SESSION_SECRET: process.env.SESSION_SECRET || undefined,
+    SESSION_TTL_DAYS: process.env.SESSION_TTL_DAYS || undefined,
+    ENABLE_DEMO_SEED: process.env.ENABLE_DEMO_SEED || undefined,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || undefined,
+  });
+
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid server environment configuration: ${parsed.error.message}`,
+    );
+  }
+
+  if (
+    parsed.data.NODE_ENV === "production" &&
+    parsed.data.SESSION_SECRET.startsWith("dev-only-")
+  ) {
+    throw new Error(
+      "Production requires a secure SESSION_SECRET in server environment variables.",
+    );
+  }
+
+  cachedEnv = parsed.data;
+  return cachedEnv;
+}
+
+export function clearEnvCacheForTest(): void {
+  cachedEnv = null;
+}

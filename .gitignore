@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -23,6 +25,9 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.crt
 
 # debug
 npm-debug.log*
@@ -30,8 +35,20 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (keep only placeholder template .env.example tracked)
+.env
 .env*
+!.env.example
+
+# local embedded database, backups, private uploads & scratch outputs
+/data/
+/uploads/
+/backups/
+/tmp/
+/scratch/
+*.sql.bak
+*.dump
+*.backup
 
 # vercel
 .vercel
