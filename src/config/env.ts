@@ -21,6 +21,9 @@ const serverEnvSchema = z.object({
     .default("true")
     .transform((v) => v === "true"),
   NEXT_PUBLIC_APP_URL: z.string().trim().default("http://localhost:3000"),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().trim().optional(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().trim().optional(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().trim().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -45,6 +48,11 @@ export function getServerEnv(): ServerEnv {
     SESSION_TTL_DAYS: process.env.SESSION_TTL_DAYS || undefined,
     ENABLE_DEMO_SEED: process.env.ENABLE_DEMO_SEED || undefined,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || undefined,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || undefined,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || undefined,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || undefined,
   });
 
   if (!parsed.success) {

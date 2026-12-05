@@ -12,9 +12,9 @@ import {
   type AppRole,
 } from "@/db/schema";
 
-export const SESSION_COOKIE_NAME = "avero_session";
-export const CITY_COOKIE_NAME = "avero_city";
-export const LOCALITY_COOKIE_NAME = "avero_locality";
+export const SESSION_COOKIE_NAME = "destiva_session";
+export const CITY_COOKIE_NAME = "destiva_city";
+export const LOCALITY_COOKIE_NAME = "destiva_locality";
 
 export interface AuthenticatedUser {
   userId: string;

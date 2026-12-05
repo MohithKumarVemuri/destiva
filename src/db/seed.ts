@@ -1067,12 +1067,12 @@ export async function seedDatabase(
 }
 
 const globalForSeed = globalThis as typeof globalThis & {
-  __averoSeedPromise?: Promise<void>;
+  __destivaSeedPromise?: Promise<void>;
 };
 
 export async function ensureSeeded(db: AppDatabase): Promise<void> {
-  if (!globalForSeed.__averoSeedPromise) {
-    globalForSeed.__averoSeedPromise = seedDatabase(db).then(() => undefined);
+  if (!globalForSeed.__destivaSeedPromise) {
+    globalForSeed.__destivaSeedPromise = seedDatabase(db).then(() => undefined);
   }
-  return globalForSeed.__averoSeedPromise;
+  return globalForSeed.__destivaSeedPromise;
 }

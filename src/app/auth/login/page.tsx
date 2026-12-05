@@ -11,16 +11,26 @@ import {
   DEMO_ACCOUNTS,
   ensureSeeded,
 } from "@/db/seed";
+import { getSafeNextPath, isSupabaseAuthEnabled } from "@/lib/supabase/config";
 import { getCurrentSession } from "@/server/modules/auth/session-cookies";
 
 interface LoginPageProps {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  auth_callback_failed:
+    "Your sign-in link expired or could not be verified. Please try signing in again.",
+  account_inactive:
+    "This account is currently inactive. Contact support if you need help.",
+  supabase_not_configured:
+    "Supabase Auth is not configured for this environment.",
+};
 
 async function LoginContent({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   await connection();
   const params = await searchParams;
@@ -29,17 +39,16 @@ async function LoginContent({
 
   const session = await getCurrentSession();
   if (session) {
-    const nextPath =
-      params.next &&
-      params.next.startsWith("/") &&
-      !params.next.startsWith("//")
-        ? params.next
-        : "/";
-    redirect(nextPath);
+    redirect(getSafeNextPath(params.next));
   }
 
   const env = getServerEnv();
-  const isDemoMode = env.ENABLE_DEMO_SEED && env.NODE_ENV !== "production";
+  const supabaseAuthEnabled = isSupabaseAuthEnabled();
+  const isDemoMode =
+    !supabaseAuthEnabled && env.ENABLE_DEMO_SEED && env.NODE_ENV !== "production";
+  const initialError = params.error
+    ? (AUTH_ERROR_MESSAGES[params.error] ?? "Unable to complete sign-in.")
+    : null;
 
   return (
     <div className="mx-auto max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
@@ -55,6 +64,8 @@ async function LoginContent({
 
       <LoginForm
         nextPath={params.next}
+        initialError={initialError}
+        supabaseAuthEnabled={supabaseAuthEnabled}
         demoAccounts={
           isDemoMode
             ? DEMO_ACCOUNTS.map((a) => ({

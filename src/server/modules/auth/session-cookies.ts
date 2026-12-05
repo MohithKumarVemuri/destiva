@@ -1,13 +1,31 @@
 import { cookies } from "next/headers";
 import { getServerEnv } from "@/config/env";
 import { getDb } from "@/db";
+import { isSupabaseAuthEnabled } from "@/lib/supabase/config";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getSessionByRawToken,
   SESSION_COOKIE_NAME,
   type SessionContext,
 } from "./session";
+import { syncAndLoadSupabaseSession } from "./supabase-sync";
 
 export async function getCurrentSession(): Promise<SessionContext | null> {
+  if (isSupabaseAuthEnabled()) {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return null;
+    }
+
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) {
+      return null;
+    }
+
+    const db = await getDb();
+    return syncAndLoadSupabaseSession(db, data.user);
+  }
+
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) {

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getServerEnv } from "@/config/env";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { isSupabaseAuthEnabled } from "@/lib/supabase/config";
 import { getCurrentSession } from "@/server/modules/auth/session-cookies";
 import { resolveActiveLocationContext } from "@/server/modules/preferences/location-cookies";
 import { AppShellClient } from "./app-shell-client";
@@ -15,7 +16,10 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const session = await getCurrentSession();
   const locationContext = await resolveActiveLocationContext(db, session);
   const env = getServerEnv();
-  const isDemoMode = env.ENABLE_DEMO_SEED && env.NODE_ENV !== "production";
+  const isDemoMode =
+    !isSupabaseAuthEnabled() &&
+    env.ENABLE_DEMO_SEED &&
+    env.NODE_ENV !== "production";
 
   return (
     <AppShellClient

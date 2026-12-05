@@ -20,7 +20,7 @@ interface DbSingleton {
 }
 
 const globalForDb = globalThis as typeof globalThis & {
-  __averoDbSingleton?: DbSingleton;
+  __destivaDbSingleton?: DbSingleton;
 };
 
 function resolveMigrationsFolder(): string {
@@ -173,17 +173,17 @@ function createDbSingleton(dataDirOverride?: string): DbSingleton {
 }
 
 export async function getDb(): Promise<AppDatabase> {
-  if (!globalForDb.__averoDbSingleton) {
+  if (!globalForDb.__destivaDbSingleton) {
     const singleton = createDbSingleton();
     singleton.ready = singleton.ready.catch((err) => {
-      if (globalForDb.__averoDbSingleton === singleton) {
-        globalForDb.__averoDbSingleton = undefined;
+      if (globalForDb.__destivaDbSingleton === singleton) {
+        globalForDb.__destivaDbSingleton = undefined;
       }
       throw err;
     });
-    globalForDb.__averoDbSingleton = singleton;
+    globalForDb.__destivaDbSingleton = singleton;
   }
-  return globalForDb.__averoDbSingleton.ready;
+  return globalForDb.__destivaDbSingleton.ready;
 }
 
 /**

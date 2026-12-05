@@ -1,9 +1,18 @@
 "use client";
 
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Mail,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { getSafeNextPath } from "@/lib/supabase/config";
 import type { LocalitySummary } from "@/server/modules/taxonomy/service";
 
 export interface DemoAccountOption {
@@ -12,35 +21,37 @@ export interface DemoAccountOption {
   roleLabel: string;
 }
 
-function getSafeNextPath(nextPath?: string | null): string {
-  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
-    return "/";
-  }
-  return nextPath;
-}
-
 interface LoginFormProps {
   nextPath?: string | null;
+  initialError?: string | null;
+  supabaseAuthEnabled?: boolean;
   demoAccounts?: DemoAccountOption[];
   demoPassword?: string;
 }
 
 export function LoginForm({
   nextPath,
+  initialError = null,
+  supabaseAuthEnabled = false,
   demoAccounts = [],
   demoPassword = "",
 }: LoginFormProps) {
   const router = useRouter();
+  const [authMode, setAuthMode] = useState<"password" | "magic_link">(
+    "password",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function submitCredentials(targetEmail: string, targetPassword: string) {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
+    setNotice(null);
 
     try {
       const response = await fetch("/api/auth/login", {
@@ -70,13 +81,96 @@ export function LoginForm({
     }
   }
 
+  async function submitMagicLink(targetEmail: string) {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const response = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: targetEmail,
+          next: nextPath ? getSafeNextPath(nextPath) : "/",
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+
+      if (!response.ok) {
+        setError(data.error || "Unable to send sign-in link.");
+        return;
+      }
+
+      setNotice(
+        data.message || "Check your email for a one-click sign-in link.",
+      );
+    } catch {
+      setError("Network error while requesting sign-in link.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (authMode === "magic_link") {
+      void submitMagicLink(email);
+      return;
+    }
     void submitCredentials(email, password);
   }
 
   return (
     <div className="space-y-6">
+      {supabaseAuthEnabled ? (
+        <div
+          role="tablist"
+          aria-label="Sign-in method"
+          className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={authMode === "password"}
+            onClick={() => {
+              setAuthMode("password");
+              setError(null);
+              setNotice(null);
+            }}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              authMode === "password"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Password
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={authMode === "magic_link"}
+            onClick={() => {
+              setAuthMode("magic_link");
+              setError(null);
+              setNotice(null);
+            }}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              authMode === "magic_link"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Email link
+          </button>
+        </div>
+      ) : null}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         {error ? (
           <div
@@ -85,6 +179,16 @@ export function LoginForm({
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
+          </div>
+        ) : null}
+
+        {notice ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-[#B9DEC9] bg-[var(--status-success-bg)] p-3 text-sm text-[var(--status-success-fg)]"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{notice}</span>
           </div>
         ) : null}
 
@@ -108,39 +212,41 @@ export function LoginForm({
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="login-password"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]"
-          >
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="login-password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        {authMode === "password" ? (
+          <div>
+            <label
+              htmlFor="login-password"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <button
           type="submit"
@@ -150,7 +256,12 @@ export function LoginForm({
           {submitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Signing in…
+              {authMode === "magic_link" ? "Sending link…" : "Signing in…"}
+            </>
+          ) : authMode === "magic_link" ? (
+            <>
+              <Mail className="h-4 w-4" />
+              Send sign-in link
             </>
           ) : (
             <>
@@ -232,12 +343,16 @@ export function RegisterForm({
   const [localitySlug, setLocalitySlug] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(
+    null,
+  );
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
     setError(null);
+    setConfirmationMessage(null);
 
     try {
       const response = await fetch("/api/auth/register", {
@@ -249,15 +364,26 @@ export function RegisterForm({
           password,
           citySlug,
           localitySlug: localitySlug || undefined,
+          next: nextPath ? getSafeNextPath(nextPath) : undefined,
         }),
       });
 
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
+        requiresEmailVerification?: boolean;
+        message?: string;
       };
 
       if (!response.ok) {
         setError(data.error || "Unable to create account.");
+        return;
+      }
+
+      if (data.requiresEmailVerification) {
+        setConfirmationMessage(
+          data.message ||
+            "Check your email for a confirmation link to activate your account.",
+        );
         return;
       }
 
@@ -272,6 +398,19 @@ export function RegisterForm({
 
   return (
     <div className="space-y-6">
+      {confirmationMessage ? (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-lg border border-[#B9DEC9] bg-[var(--status-success-bg)] p-4 text-sm text-[var(--status-success-fg)]"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold">Confirm your email address</p>
+            <p>{confirmationMessage}</p>
+          </div>
+        </div>
+      ) : null}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         {error ? (
           <div

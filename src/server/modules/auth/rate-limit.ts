@@ -4,14 +4,14 @@ interface RateBucket {
 }
 
 const globalForRateLimit = globalThis as typeof globalThis & {
-  __averoRateLimits?: Map<string, RateBucket>;
+  __destivaRateLimits?: Map<string, RateBucket>;
 };
 
 function getBuckets(): Map<string, RateBucket> {
-  if (!globalForRateLimit.__averoRateLimits) {
-    globalForRateLimit.__averoRateLimits = new Map();
+  if (!globalForRateLimit.__destivaRateLimits) {
+    globalForRateLimit.__destivaRateLimits = new Map();
   }
-  return globalForRateLimit.__averoRateLimits;
+  return globalForRateLimit.__destivaRateLimits;
 }
 
 export interface RateLimitResult {

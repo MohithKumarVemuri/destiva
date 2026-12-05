@@ -67,7 +67,7 @@ describe("Sprint 3 Organiser Publishing & Poster Upload", () => {
   });
 
   it("validates image magic bytes and protects poster uploads against invalid files and traversal", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "avero-upload-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "destiva-upload-"));
     const prevUploadDir = process.env.UPLOAD_DIR;
     process.env.UPLOAD_DIR = tmpDir;
 

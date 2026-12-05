@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { brandConfig } from "@/config/brand";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { getSafeNextPath } from "@/lib/supabase/config";
 import { getCurrentSession } from "@/server/modules/auth/session-cookies";
 import { resolveActiveLocationContext } from "@/server/modules/preferences/location-cookies";
 
@@ -25,7 +26,7 @@ async function RegisterContent({
 
   const session = await getCurrentSession();
   if (session) {
-    redirect("/");
+    redirect(getSafeNextPath(params.next));
   }
 
   const { selectedCity } = await resolveActiveLocationContext(db, null);

@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface SignOutButtonProps {
   variant?: "ghost" | "outline";
@@ -21,6 +22,10 @@ export function SignOutButton({
     setLoading(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      }
       router.push("/");
       router.refresh();
     } finally {

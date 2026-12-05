@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { isSupabaseAuthEnabled } from "@/lib/supabase/config";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { recordAuditLog } from "@/server/modules/audit/service";
 import { checkRateLimit } from "@/server/modules/auth/rate-limit";
-import { authenticateUser } from "@/server/modules/auth/service";
+import {
+  authenticateUser,
+  AuthServiceError,
+  loginInputSchema,
+} from "@/server/modules/auth/service";
 import { setSessionCookie } from "@/server/modules/auth/session-cookies";
+import { syncAndLoadSupabaseSession } from "@/server/modules/auth/supabase-sync";
 import {
   getClientIp,
   handleApiError,
@@ -55,6 +63,42 @@ export async function POST(request: NextRequest) {
   try {
     const db = await getDb();
     await ensureSeeded(db);
+
+    if (isSupabaseAuthEnabled()) {
+      const input = loginInputSchema.parse(body);
+      const supabase = await createSupabaseServerClient();
+      if (!supabase) {
+        throw new AuthServiceError("Supabase Auth client is unavailable.", 500);
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: input.email.toLowerCase(),
+        password: input.password,
+      });
+
+      if (error || !data.user) {
+        const message =
+          error?.code === "email_not_confirmed"
+            ? "Please confirm your email address before signing in."
+            : "Invalid email or password.";
+        throw new AuthServiceError(message, 401);
+      }
+
+      const synced = await syncAndLoadSupabaseSession(db, data.user);
+      if (!synced) {
+        await supabase.auth.signOut();
+        throw new AuthServiceError("This account is inactive or unavailable.", 403);
+      }
+
+      await recordAuditLog(db, {
+        actorUserId: synced.user.userId,
+        action: "auth.login",
+        targetType: "user",
+        targetId: synced.user.userId,
+      });
+
+      return NextResponse.json({ user: synced.user }, { status: 200 });
+    }
 
     const userAgent = request.headers.get("user-agent");
     const result = await authenticateUser(db, body as never, userAgent);
