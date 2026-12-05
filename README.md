@@ -7,7 +7,7 @@ A mobile-first city discovery, community, events, and sports turf booking web ap
 
 ## Configurable Branding
 
-Product name, logo mark, taglines, and default city are configurable via environment variables ([src/config/brand.ts](file:///d:/avero/src/config/brand.ts) and [.env.example](file:///d:/avero/.env.example)):
+Product name, logo mark, taglines, and default city are configurable via environment variables ([src/config/brand.ts](src/config/brand.ts) and [.env.example](.env.example)):
 
 - `NEXT_PUBLIC_APP_NAME` (`DESTIVA`)
 - `NEXT_PUBLIC_APP_TAGLINE` (`Your City. Your Next Experience.`)
@@ -23,7 +23,7 @@ Product name, logo mark, taglines, and default city are configurable via environ
    ```
 
 2. **Local development (default):** Leave `DATABASE_URL` and `DIRECT_URL` unset to use embedded PostgreSQL (`@electric-sql/pglite` stored at `PGLITE_DATA_DIR=./data/pglite`).
-3. **Hosted Supabase PostgreSQL:** Configure `DATABASE_URL` (Transaction Pooler `:6543`) and `DIRECT_URL` (Direct/Session `:5432`), set `NODE_ENV=production`, a strong 32+ char `SESSION_SECRET`, and `ENABLE_DEMO_SEED=false`. See [docs/SUPABASE_MIGRATION.md](file:///d:/avero/docs/SUPABASE_MIGRATION.md).
+3. **Hosted Supabase PostgreSQL:** Configure `DATABASE_URL` (Transaction Pooler `:6543`) and `DIRECT_URL` (Direct/Session `:5432`), set `NODE_ENV=production`, a strong 32+ char `SESSION_SECRET`, and `ENABLE_DEMO_SEED=false`. See [docs/SUPABASE_MIGRATION.md](docs/SUPABASE_MIGRATION.md).
 
 ## Commands
 
@@ -47,13 +47,13 @@ npm run build         # Production Next.js build
 
 ## Documentation
 
-- [GitHub Setup & Version Control Guide](file:///d:/avero/docs/GITHUB_SETUP.md)
-- [Supabase PostgreSQL Migration & Deployment Guide](file:///d:/avero/docs/SUPABASE_MIGRATION.md)
+- [GitHub Setup & Version Control Guide](docs/GITHUB_SETUP.md)
+- [Supabase PostgreSQL Migration & Deployment Guide](docs/SUPABASE_MIGRATION.md)
 
 ## Implemented Sprints (Sprints 1–4)
 
 ### Sprint 1 — Foundation
-- Responsive application shell, configurable brand lockup, city/locality selector, and design tokens ([src/app/globals.css](file:///d:/avero/src/app/globals.css)).
+- Responsive application shell, configurable brand lockup, city/locality selector, and design tokens ([src/app/globals.css](src/app/globals.css)).
 - PostgreSQL relational schema and SQL migrations (`drizzle/0000_needy_screwball.sql`) for `cities`, `localities`, `categories`, `users`, `sessions`, `profiles`, `user_roles`, and `audit_logs`.
 - First-party authentication (`scrypt` password hashing, HMAC-SHA256 hashed `HttpOnly` session cookies, rate limiting, same-origin CSRF checks, audit logging) and server-enforced RBAC.
 
