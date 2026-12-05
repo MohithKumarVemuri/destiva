@@ -65,10 +65,10 @@ export function getPosterUploadDir(): string {
   return path.join(base, "posters");
 }
 
-export async function saveUploadedPoster(file: {
+export async function validateAndReadPoster(file: {
   size: number;
   arrayBuffer: () => Promise<ArrayBuffer>;
-}): Promise<{ filename: string; url: string; mimeType: string; size: number }> {
+}): Promise<{ buffer: Buffer; detected: AllowedImageFormat }> {
   if (file.size <= 0) {
     throw new UploadValidationError("Uploaded file is empty.", 400);
   }
@@ -94,6 +94,15 @@ export async function saveUploadedPoster(file: {
       400,
     );
   }
+
+  return { buffer, detected };
+}
+
+export async function saveUploadedPoster(file: {
+  size: number;
+  arrayBuffer: () => Promise<ArrayBuffer>;
+}): Promise<{ filename: string; url: string; mimeType: string; size: number }> {
+  const { buffer, detected } = await validateAndReadPoster(file);
 
   const dir = getPosterUploadDir();
   await fs.mkdir(dir, { recursive: true });

@@ -367,10 +367,10 @@ export async function seedDatabase(
   if (shouldSeedDemoUsers) {
     const [benzCircle] = vijayawada
       ? await db
-          .select({ id: localities.id })
-          .from(localities)
-          .where(eq(localities.slug, "benz-circle"))
-          .limit(1)
+        .select({ id: localities.id })
+        .from(localities)
+        .where(eq(localities.slug, "benz-circle"))
+        .limit(1)
       : [];
 
     const demoPasswordHash = await hashPassword(DEMO_ACCOUNT_PASSWORD);

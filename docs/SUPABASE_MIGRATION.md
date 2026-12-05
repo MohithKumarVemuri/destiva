@@ -14,7 +14,7 @@ This document defines the canonical database architecture, migration workflow, b
 | Local Dev DB | Embedded `@electric-sql/pglite` (`./data/pglite`) | Preserved automatically when `DATABASE_URL` is unset in dev/test |
 | DB Access Pattern | 100% async via `await getDb()` (`src/db/index.ts`) | Fully compatible with `postgres-js` & Supavisor pooling |
 | Connection Pooling | `postgres-js` configured in `src/db/index.ts` | Auto-disables prepared statements (`prepare: false`) on `:6543` pooler, enforces TLS (`ssl: "require"`), caps pool (`max: 5`) |
-| Poster Uploads | Local filesystem (`uploads/posters/`) | **Action required before multi-instance/serverless launch:** migrate to Supabase Storage (or S3/R2) |
+| Poster Uploads | Local (`uploads/posters/`) or Supabase Storage (`STORAGE_DRIVER="supabase"`) | `posters` bucket adapter implemented in `src/server/modules/storage/supabase.ts` |
 
 ---
 
@@ -119,5 +119,5 @@ Set these server environment variables in your host (Vercel / Node container / c
 - `NEXT_PUBLIC_DEFAULT_CITY_SLUG="vijayawada"`
 - `NEXT_PUBLIC_APP_URL="https://your-production-domain"`
 
-### Known Production Gap: Poster Uploads
-`src/server/modules/storage/local.ts` currently writes uploaded posters to local disk (`uploads/posters/`). Before deploying to ephemeral serverless hosts (such as Vercel) with organiser poster uploads enabled, add a **Supabase Storage** bucket adapter behind `STORAGE_DRIVER="supabase"` while keeping the `POST /api/uploads/poster` API contract unchanged.
+### Poster Uploads (`STORAGE_DRIVER="supabase"`)
+Set `STORAGE_DRIVER="supabase"`, `SUPABASE_STORAGE_BUCKET="posters"`, `NEXT_PUBLIC_SUPABASE_URL`, and server-only `SUPABASE_SECRET_KEY` (never `NEXT_PUBLIC_*`) to store uploaded posters in the Supabase Storage `posters` bucket instead of local disk (`uploads/posters/`), keeping the `POST /api/uploads/poster` API contract unchanged.

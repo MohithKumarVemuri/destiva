@@ -7,7 +7,7 @@ import {
   handleApiError,
   verifySameOrigin,
 } from "@/server/modules/http/security";
-import { saveUploadedPoster } from "@/server/modules/storage/local";
+import { savePosterUpload } from "@/server/modules/storage";
 
 export async function POST(request: NextRequest) {
   if (!verifySameOrigin(request)) {
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const saved = await saveUploadedPoster(file);
+    const saved = await savePosterUpload(file);
     return NextResponse.json(saved, { status: 201 });
   } catch (error) {
     return handleApiError(error);

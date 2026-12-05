@@ -24,6 +24,10 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().trim().optional(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().trim().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().trim().optional(),
+  SUPABASE_SECRET_KEY: z.string().trim().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().trim().optional(),
+  STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
+  SUPABASE_STORAGE_BUCKET: z.string().trim().default("posters"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -53,6 +57,11 @@ export function getServerEnv(): ServerEnv {
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || undefined,
     NEXT_PUBLIC_SUPABASE_ANON_KEY:
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || undefined,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || undefined,
+    SUPABASE_SERVICE_ROLE_KEY:
+      process.env.SUPABASE_SERVICE_ROLE_KEY || undefined,
+    STORAGE_DRIVER: process.env.STORAGE_DRIVER || undefined,
+    SUPABASE_STORAGE_BUCKET: process.env.SUPABASE_STORAGE_BUCKET || undefined,
   });
 
   if (!parsed.success) {
