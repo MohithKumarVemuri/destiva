@@ -34,7 +34,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function AppShellSkeleton({ children }: { children: ReactNode }) {
+export function AppShellSkeleton({ children }: { children?: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border-dark)] bg-[#101317]">
@@ -46,7 +46,13 @@ export function AppShellSkeleton({ children }: { children: ReactNode }) {
           <div className="h-8 w-24 animate-pulse rounded-full bg-[#202A32]" />
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        {children ?? (
+          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <div className="h-64 animate-pulse rounded-2xl bg-[var(--bg-muted)]" />
+          </div>
+        )}
+      </main>
     </div>
   );
 }

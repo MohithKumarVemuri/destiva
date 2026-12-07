@@ -20,8 +20,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   serverExternalPackages: ["@electric-sql/pglite"],
   images: {
     remotePatterns: [

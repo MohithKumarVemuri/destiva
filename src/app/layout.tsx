@@ -69,7 +69,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <MotionProvider>
-          <Suspense fallback={<AppShellSkeleton>{children}</AppShellSkeleton>}>
+          <Suspense fallback={<AppShellSkeleton />}>
             <AppShell>{children}</AppShell>
           </Suspense>
         </MotionProvider>
