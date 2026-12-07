@@ -44,6 +44,7 @@ async function BookingsContent() {
     <div className="space-y-8">
       <Reveal>
         <SectionHeader
+          as="h1"
           eyebrow="Digital Wallet & Activity Ledger"
           title="My bookings & passes"
           subtitle="Access your DESTIVA Signature digital passes, live check-in status, and booking notifications."
@@ -210,14 +211,14 @@ async function BookingsContent() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/explore"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
               >
                 <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                 Explore experiences
               </Link>
               <Link
                 href="/saved"
-                className="inline-flex min-h-[42px] items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--surface-midnight)]"
+                className="inline-flex min-h-[42px] items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--surface-midnight)]"
               >
                 View saved list
               </Link>
@@ -240,7 +241,7 @@ async function BookingsContent() {
           </div>
           <Link
             href="/venues"
-            className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--surface-midnight)]"
+            className="inline-flex min-h-[38px] items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--surface-midnight)]"
           >
             Browse venues
           </Link>

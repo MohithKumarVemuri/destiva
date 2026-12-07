@@ -142,6 +142,19 @@ async function ExploreContent({
       activeLocalitySlug
     : null;
 
+  const hasActiveFilters = Boolean(
+    params.q?.trim() ||
+      params.category ||
+      params.locality ||
+      params.date ||
+      params.from ||
+      params.to ||
+      (params.price && params.price !== "all") ||
+      maxPriceNum !== null ||
+      (params.setting && params.setting !== "all") ||
+      params.availableOnly === "true",
+  );
+
   return (
     <div className="w-full">
       {/* Compact Midnight Marketplace Header */}
@@ -149,11 +162,11 @@ async function ExploreContent({
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
           <div className="space-y-2">
             <div className="flex items-center gap-2.5">
-              <span className="font-mono-tech rounded-full bg-[var(--accent-lime-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-lime)]">
+              <span className="font-mono-tech rounded-md bg-[var(--accent-lime-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-lime)]">
                 City Marketplace
               </span>
               {activeLocalityName ? (
-                <span className="font-mono-tech rounded-full border border-[var(--border-dark-strong)] bg-[#202A32] px-2.5 py-0.5 text-[10px] font-semibold text-[#F5F2EB]">
+                <span className="font-mono-tech rounded-md border border-[var(--border-dark-strong)] bg-[#202A32] px-2.5 py-0.5 text-[10px] font-semibold text-[#F5F2EB]">
                   {activeLocalityName}
                 </span>
               ) : null}
@@ -169,7 +182,7 @@ async function ExploreContent({
 
           <Link
             href="/"
-            className="font-mono-tech inline-flex items-center gap-1.5 self-start rounded-full border border-[var(--border-dark-strong)] bg-[#202A32] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F5F2EB] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)] sm:self-auto"
+            className="font-mono-tech inline-flex min-h-[38px] items-center gap-1.5 self-start rounded-lg border border-[var(--border-dark-strong)] bg-[#202A32] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F5F2EB] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)] sm:self-auto"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Discover
@@ -213,7 +226,7 @@ async function ExploreContent({
           </p>
 
           {activeLocalityName ? (
-            <span className="font-mono-tech rounded-full border border-[var(--border-subtle)] bg-[var(--surface-paper)] px-3 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+            <span className="font-mono-tech rounded-md border border-[var(--border-subtle)] bg-[var(--surface-paper)] px-3 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
               Hub: {activeLocalityName}
             </span>
           ) : null}
@@ -237,9 +250,55 @@ async function ExploreContent({
               ))}
             </StaggerGrid>
           )
+        ) : !hasActiveFilters ? (
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-8 sm:p-10">
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+              <div className="space-y-3 lg:col-span-7">
+                <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Vijayawada Launch Cohort · Onboarding Live Hosts
+                </p>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                  No published experiences are live in {selectedCity?.name ?? "Vijayawada"} yet
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                  DESTIVA is onboarding local experience hosts, floodlit turf operators, and community organisers across {selectedCity?.name ?? "Vijayawada"}. Real sessions appear here as soon as hosts publish verified schedules—no placeholder listings are shown.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link
+                    href="/organiser/onboarding"
+                    className="inline-flex min-h-[42px] items-center rounded-lg bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                  >
+                    Host an experience
+                  </Link>
+                  <Link
+                    href={`/cities/${selectedCity?.slug ?? "vijayawada"}`}
+                    className="inline-flex min-h-[42px] items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+                  >
+                    Explore Vijayawada hubs
+                  </Link>
+                </div>
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 lg:col-span-5">
+                <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  Browse by category
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {categories.slice(0, 8).map((cat) => (
+                    <Link
+                      key={cat.id}
+                      href={`/categories/${cat.slug}`}
+                      className="inline-flex min-h-[36px] items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-paper)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-coral)]"
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-paper)] p-12 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#101317] text-[var(--accent-lime)]">
+          <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-paper)] p-10 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#101317] text-[var(--accent-lime)]">
               <Compass className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 font-display text-lg font-bold text-[var(--text-primary)]">
@@ -256,14 +315,14 @@ async function ExploreContent({
               {activeLocalitySlug ? (
                 <Link
                   href={`/explore?locality=${encodeURIComponent(activeLocalitySlug)}&sort=nearest`}
-                  className="inline-flex min-h-[42px] items-center rounded-full bg-[var(--accent-coral)] px-5 py-2 text-xs font-bold text-[#101317] hover:bg-[var(--accent-coral-hover)]"
+                  className="inline-flex min-h-[42px] items-center rounded-lg bg-[var(--accent-coral)] px-5 py-2 text-xs font-bold text-[#101317] hover:bg-[var(--accent-coral-hover)]"
                 >
                   Browse nearby {activeLocalityName}
                 </Link>
               ) : null}
               <Link
                 href="/explore"
-                className="inline-flex min-h-[42px] items-center rounded-full bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                className="inline-flex min-h-[42px] items-center rounded-lg bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
               >
                 Reset all filters
               </Link>

@@ -221,7 +221,7 @@ export function NotificationCenter({
           <button
             type="button"
             onClick={() => setFilterUnreadOnly((v) => !v)}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[36px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors ${
               filterUnreadOnly
                 ? "border-[var(--accent-coral)] bg-[var(--accent-coral)] text-[#101317]"
                 : isDark
@@ -236,7 +236,7 @@ export function NotificationCenter({
             <button
               type="button"
               onClick={markAllRead}
-              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                 isDark
                   ? "border-[var(--border-dark-strong)] bg-[#202A32] text-[var(--accent-lime)] hover:border-[var(--accent-lime)]"
                   : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--brand-primary)] hover:border-[var(--surface-midnight)]"
@@ -252,7 +252,7 @@ export function NotificationCenter({
             onClick={() => void fetchNotifications(false)}
             disabled={refreshing}
             aria-label="Refresh notifications"
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-full border ${
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${
               isDark
                 ? "border-[var(--border-dark-strong)] bg-[#202A32] text-[#F5F2EB]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"

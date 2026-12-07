@@ -1,4 +1,5 @@
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { and, count, eq } from "drizzle-orm";
+import { ArrowUpRight, MapPin, PlusCircle, QrCode, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -12,16 +13,29 @@ import {
   StaggerItem,
 } from "@/components/motion/primitives";
 import { CategoryIconTile } from "@/components/ui/category-badge";
+import { EditorialVisual } from "@/components/ui/editorial-visual";
 import { SectionHeader } from "@/components/ui/section-header";
 import { brandConfig } from "@/config/brand";
 import { getServerEnv } from "@/config/env";
+import { EDITORIAL_VISUALS } from "@/config/editorial-media";
 import { getDb } from "@/db";
+import { venues } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentSession } from "@/server/modules/auth/session-cookies";
 import { getHomeFeedSections } from "@/server/modules/discovery/service";
 import { resolveActiveLocationContext } from "@/server/modules/preferences/location-cookies";
 import { getSavedEventIdsForUser } from "@/server/modules/saved/service";
 import { getActiveCategoryTree } from "@/server/modules/taxonomy/service";
+
+const EDITORIAL_DISCIPLINE_LANES = [
+  { slug: "sports", span: "lg:col-span-6 lg:row-span-2 min-h-[300px] lg:min-h-[416px]" },
+  { slug: "music-live", span: "lg:col-span-3 min-h-[200px]" },
+  { slug: "karaoke-open-mic", span: "lg:col-span-3 min-h-[200px]" },
+  { slug: "meetups-community", span: "lg:col-span-3 min-h-[200px]" },
+  { slug: "drives-outdoor", span: "lg:col-span-3 min-h-[200px]" },
+  { slug: "food-pop-ups", span: "lg:col-span-6 min-h-[220px]" },
+  { slug: "culture-festivals", span: "lg:col-span-6 min-h-[220px]" },
+] as const;
 
 async function DiscoverContent() {
   await connection();
@@ -39,14 +53,30 @@ async function DiscoverContent() {
 
   const activeCityName = selectedCity?.name ?? "Vijayawada";
   const activeCitySlug = selectedCity?.slug ?? brandConfig.defaultCitySlug;
-  const feed = await getHomeFeedSections(db, {
-    citySlug: activeCitySlug,
-    localitySlug: selectedLocality?.slug ?? null,
-    savedEventIds: savedIds,
-  });
-
   const env = getServerEnv();
   const isDemoMode = env.ENABLE_DEMO_SEED && env.NODE_ENV !== "production";
+
+  const [feed, verifiedVenueRows] = await Promise.all([
+    getHomeFeedSections(db, {
+      citySlug: activeCitySlug,
+      localitySlug: selectedLocality?.slug ?? null,
+      savedEventIds: savedIds,
+    }),
+    selectedCity?.id
+      ? db
+          .select({ value: count() })
+          .from(venues)
+          .where(
+            and(
+              eq(venues.cityId, selectedCity.id),
+              eq(venues.verificationStatus, "verified"),
+              ...(isDemoMode ? [] : [eq(venues.isDemoContent, false)]),
+            ),
+          )
+      : Promise.resolve([{ value: 0 }]),
+  ]);
+
+  const verifiedVenueCount = verifiedVenueRows[0]?.value ?? 0;
 
   const happeningNow = feed.happeningToday.slice(0, 3);
   const todaySpotlight = happeningNow[0] ?? feed.popular[0] ?? null;
@@ -81,6 +111,7 @@ async function DiscoverContent() {
         cityName={activeCityName}
         localityName={selectedLocality?.name ?? null}
         totalLiveCount={totalLiveCount}
+        localityCount={(selectedCity?.localities ?? []).length || 11}
         featuredEvent={todaySpotlight}
       />
 
@@ -301,68 +332,199 @@ async function DiscoverContent() {
           ) : null}
         </>
       ) : (
-        <section className="bg-[var(--surface-cloud)] py-14">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-paper)] p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#101317] text-[var(--accent-lime)]">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
+        <>
+          {/* ACT 2 (Launch State) — Intentional Editorial Empty State & Curation Standards */}
+          <section
+            aria-labelledby="launch-cohort-heading"
+            className="editorial-grid-bg border-b border-[var(--border-subtle)] bg-[var(--surface-cloud)] py-12 sm:py-16"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="grid gap-8 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-paper)] p-6 shadow-sm sm:p-8 lg:grid-cols-12 lg:items-center lg:p-10">
+                <div className="space-y-4 lg:col-span-7">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono-tech rounded-sm bg-[var(--surface-midnight)] px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-[var(--text-on-dark)]">
+                      01
+                    </span>
+                    <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-coral-ink)]">
+                      Launch Status · {activeCityName}
+                    </p>
+                  </div>
+
+                  <h2
+                    id="launch-cohort-heading"
+                    className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+                  >
+                    Onboarding our first verified local experiences
+                  </h2>
+
+                  <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {isDemoMode
+                      ? "Run database seeding or publish an organiser event to preview listings."
+                      : `DESTIVA publishes only real events and venue schedules verified by our team in ${activeCityName}. Local organisers, turf operators, and community hosts are setting up their founding listings now — explore city lanes and neighbourhoods below or apply to host the first wave.`}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Link
+                      href="/organiser/onboarding"
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#101317] px-5 py-2 text-xs font-bold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                    >
+                      <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>Host an experience</span>
+                    </Link>
+                    <Link
+                      href="/cities/vijayawada"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-cloud)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[#101317]"
+                    >
+                      <span>Explore {activeCityName} hubs</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/explore"
+                      className="inline-flex min-h-[42px] items-center px-2 text-xs font-semibold text-[var(--accent-coral-ink)] underline-offset-4 hover:underline"
+                    >
+                      Browse marketplace filters
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Right 5 Columns: Architectural Verification Standards Panel */}
+                <div className="lg:col-span-5">
+                  <SpatialTiltCard maxTilt={3} glowColor="rgba(29, 110, 92, 0.14)">
+                    <div className="rounded-xl border border-[var(--border-dark-strong)] bg-[#101317] p-5 text-[#F5F2EB]">
+                      <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-lime)]">
+                        Why zero placeholders
+                      </p>
+                      <ul className="mt-4 space-y-3 text-xs text-[#CBD3DA]">
+                        <li className="flex items-start gap-2.5">
+                          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-lime)]" aria-hidden="true" />
+                          <span>Every organiser profile and venue address is reviewed before publishing.</span>
+                        </li>
+                        <li className="flex items-start gap-2.5">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-coral)]" aria-hidden="true" />
+                          <span>Exact Vijayawada neighbourhood pins across {(selectedCity?.localities ?? []).length} mapped hubs.</span>
+                        </li>
+                        <li className="flex items-start gap-2.5">
+                          <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+                          <span>Signed QR digital passes and transparent INR pricing on every booking.</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </SpatialTiltCard>
+                </div>
               </div>
-              <h2 className="mt-4 font-display text-xl font-bold text-[var(--text-primary)]">
-                No published experiences in {activeCityName} yet
-              </h2>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
-                {isDemoMode
-                  ? "Run database seeding or switch neighbourhoods to browse sample listings."
-                  : "Live experiences appear here as local organisers publish verified listings."}
-              </p>
-              <Link
-                href="/explore"
-                className="mt-6 inline-flex min-h-[42px] items-center rounded-full bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
-              >
-                Browse all categories
-              </Link>
             </div>
-          </div>
-        </section>
+          </section>
+
+          {/* ACT 3 (Launch State) — Editorial City Lanes Showcase (Asymmetric Visual Grid) */}
+          <section
+            aria-labelledby="editorial-lanes-heading"
+            className="border-b border-[var(--border-dark)] bg-[#101317] py-14 text-[#F5F2EB] sm:py-16"
+          >
+            <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+              <SectionHeader
+                id="editorial-lanes-heading"
+                indexLabel="02"
+                eyebrow="Editorial City Lanes"
+                title={`What ${activeCityName} gathers for`}
+                subtitle="Concept photography across the seven disciplines opening first — tap any lane to check live availability or host your own session."
+                actionLabel="Open marketplace"
+                actionHref="/explore"
+                tone="dark"
+              />
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+                {EDITORIAL_DISCIPLINE_LANES.map((lane) => {
+                  const asset = EDITORIAL_VISUALS[lane.slug];
+                  if (!asset) return null;
+                  const isHeroTile = lane.slug === "sports";
+
+                  return (
+                    <div key={lane.slug} className={lane.span}>
+                      <SpatialTiltCard maxTilt={2.5} className="h-full">
+                        <Link
+                          href={`/categories/${encodeURIComponent(lane.slug)}`}
+                          className="group/card relative flex h-full min-h-[210px] flex-col justify-end overflow-hidden rounded-xl border border-[var(--border-dark-strong)] bg-[#1B222A] p-5 transition-colors hover:border-[var(--accent-lime)]/60"
+                        >
+                          <EditorialVisual
+                            asset={asset}
+                            scrim="card"
+                            sizes={
+                              isHeroTile
+                                ? "(max-width: 1024px) 100vw, 50vw"
+                                : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                            }
+                            className="absolute inset-0"
+                            imgClassName="transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:scale-[1.05]"
+                          />
+                          <div className="relative z-10 flex items-end justify-between gap-3">
+                            <div className="space-y-1">
+                              <span className="font-mono-tech inline-flex items-center rounded-sm bg-[#101317]/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-lime)]">
+                                {asset.eyebrow} · Onboarding
+                              </span>
+                              <h3
+                                className={`font-display font-bold text-[#F5F2EB] transition-colors group-hover/card:text-[var(--accent-lime)] ${
+                                  isHeroTile ? "text-2xl sm:text-3xl" : "text-lg"
+                                }`}
+                              >
+                                {asset.title}
+                              </h3>
+                              <p className="line-clamp-2 max-w-md text-xs text-[#CBD3DA]">
+                                {asset.caption}
+                              </p>
+                            </div>
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-[#101317]/80 text-[#F5F2EB] transition-colors group-hover/card:border-[var(--accent-coral)] group-hover/card:bg-[var(--accent-coral)] group-hover/card:text-[#101317]">
+                              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                          </div>
+                        </Link>
+                      </SpatialTiltCard>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        </>
       )}
 
-      {/* ACT 5 — Interactive Vijayawada Neighbourhood Atlas (Slate #202A32) */}
+      {/* Interactive 2.5D Vijayawada Neighbourhood Atlas (Slate #202A32) */}
       {(selectedCity?.localities ?? []).length > 0 ? (
         <section
           aria-labelledby="neighbourhoods-heading"
-          className="border-b border-[var(--border-dark)] bg-[var(--surface-slate)] py-14 text-[#F5F2EB] sm:py-18"
+          className="border-b border-[var(--border-dark)] bg-[var(--surface-slate)] py-14 text-[#F5F2EB] sm:py-16"
         >
           <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
             <Reveal>
               <SectionHeader
                 id="neighbourhoods-heading"
-                indexLabel="05"
+                indexLabel={hasAnyListings ? "05" : "03"}
                 eyebrow="Hyperlocal Atlas"
                 title={`Explore ${activeCityName} by neighbourhood`}
-                subtitle="Interactive coordinate map plotted from verified city localities across Krishna Riverfront, Benz Circle, MG Road, and Patamata."
+                subtitle="Coordinate map plotted from configured city localities across Krishna Riverfront, Benz Circle, MG Road, and Patamata."
                 actionLabel="Filter marketplace"
                 actionHref="/explore"
                 tone="dark"
               />
             </Reveal>
 
-            <Reveal delay={0.06}>
+            <Reveal delay={0.04}>
               <VijayawadaAtlas
                 cityName={activeCityName}
                 localities={selectedCity?.localities ?? []}
                 localityCounts={feed.localityCounts}
                 activeLocalitySlug={selectedLocality?.slug ?? null}
+                verifiedVenueCount={verifiedVenueCount}
               />
             </Reveal>
           </div>
         </section>
       ) : null}
 
-      {/* ACT 6 — Communities, Outdoor & Free Hidden Gems (Cloud #F5F2EB) */}
+      {/* Communities, Outdoor & Free Hidden Gems (Cloud #F5F2EB) */}
       {communityOutdoorItems.length > 0 || hiddenGems.length > 0 ? (
         <section
           aria-labelledby="feed-community-gems"
-          className="border-b border-[var(--border-subtle)] bg-[var(--surface-cloud)] py-14 sm:py-18"
+          className="border-b border-[var(--border-subtle)] bg-[var(--surface-cloud)] py-14 sm:py-16"
         >
           <div className="mx-auto max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
             {communityOutdoorItems.length > 0 ? (
@@ -391,7 +553,7 @@ async function DiscoverContent() {
             ) : null}
 
             {hiddenGems.length > 0 ? (
-              <div className="rounded-3xl border border-[var(--border-strong)] bg-[#ECE8DE] p-6 sm:p-9">
+              <div className="rounded-2xl border border-[var(--border-strong)] bg-[#ECE8DE] p-6 sm:p-9">
                 <Reveal>
                   <SectionHeader
                     indexLabel="07"
@@ -417,16 +579,16 @@ async function DiscoverContent() {
         </section>
       ) : null}
 
-      {/* ACT 7 — Category Discovery Matrix */}
+      {/* Category Discovery Index */}
       <section
         aria-labelledby="categories-heading"
-        className="bg-[var(--surface-paper)] py-14 sm:py-18"
+        className="bg-[var(--surface-paper)] py-14 sm:py-16"
       >
         <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeader
               id="categories-heading"
-              indexLabel="08"
+              indexLabel={hasAnyListings ? "08" : "04"}
               eyebrow="Browse by Interest"
               title="Every lane of the city"
               subtitle="Jump straight into a curated discipline across sports, live sound, culture, and workshops."
@@ -441,7 +603,7 @@ async function DiscoverContent() {
               <StaggerItem key={cat.id}>
                 <Link
                   href={`/categories/${encodeURIComponent(cat.slug)}`}
-                  className="group flex h-full items-start gap-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-cloud)] p-4 transition-all hover:-translate-y-0.5 hover:border-[var(--surface-midnight)] hover:bg-[var(--surface-paper)] hover:shadow-md"
+                  className="group flex h-full items-start gap-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-cloud)] p-4 transition-all hover:-translate-y-0.5 hover:border-[var(--surface-midnight)] hover:bg-[var(--surface-paper)] hover:shadow-md"
                 >
                   <CategoryIconTile
                     iconName={cat.iconName}

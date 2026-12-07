@@ -4,17 +4,19 @@ import {
   Bookmark,
   Building2,
   CalendarCheck,
+  ChevronDown,
   Compass,
   LayoutGrid,
+  LogOut,
+  PlusCircle,
   Search,
   ShieldCheck,
   User,
 } from "lucide-react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { HeaderNotificationBell } from "@/components/notifications/header-notification-bell";
 import { LocationSelector } from "@/components/shell/location-selector";
@@ -51,10 +53,33 @@ export function AppShellClient({
   isDemoMode,
 }: AppShellClientProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const prefersReduced = useReducedMotion();
   const { scrollY } = useScroll();
   const [headerHidden, setHeaderHidden] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const menuOpen = menuOpenPath === pathname;
+  const [signingOut, setSigningOut] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocClick(e: globalThis.MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpenPath(null);
+      }
+    }
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpenPath(null);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [menuOpen]);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setIsScrolled(latest > 24);
@@ -70,11 +95,25 @@ export function AppShellClient({
     }
   });
 
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setMenuOpenPath(null);
+      router.push("/");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   const roles = user?.roles ?? [];
   const isOrganiser = roles.includes("organiser") || roles.includes("admin");
   const isVenueManager =
     roles.includes("venue_manager") || roles.includes("admin");
   const isAdmin = roles.includes("admin");
+  const hasAnyWorkspace = isOrganiser || isVenueManager || isAdmin;
 
   const isFullBleedPage =
     pathname === "/" ||
@@ -84,18 +123,18 @@ export function AppShellClient({
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Nocturnal Glassmorphic Auto-Hiding Header */}
+      {/* Nocturnal Architectural Sticky Header */}
       <motion.header
-        animate={{ y: headerHidden ? "-100%" : "0%" }}
+        animate={{ y: headerHidden && !menuOpen ? "-100%" : "0%" }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
         className={`sticky top-0 z-30 border-b transition-colors duration-300 ${
           isScrolled
-            ? "border-[var(--border-dark-strong)] bg-[#101317]/92 backdrop-blur-md shadow-lg shadow-black/15"
+            ? "border-[var(--border-dark-strong)] bg-[#101317]/95 backdrop-blur-md shadow-lg shadow-black/15"
             : "border-[var(--border-dark)] bg-[#101317]"
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 shrink-0 items-center gap-3">
             <BrandLogo tone="light" />
             <span
               aria-hidden="true"
@@ -110,7 +149,7 @@ export function AppShellClient({
 
           <nav
             aria-label="Primary navigation"
-            className="hidden h-full items-center gap-6 lg:flex"
+            className="hidden items-center gap-6 lg:flex"
           >
             {ATTENDEE_NAV.map((item) => {
               const active =
@@ -121,7 +160,7 @@ export function AppShellClient({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative inline-flex h-full items-center px-1 text-[13px] font-medium transition-colors ${
+                  className={`relative inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center px-1 text-[13px] font-medium transition-colors ${
                     active
                       ? "font-semibold text-[var(--accent-lime)]"
                       : "text-[var(--text-on-dark-muted)] hover:text-[var(--text-on-dark)]"
@@ -132,7 +171,7 @@ export function AppShellClient({
                     <motion.span
                       layoutId="desktop-nav-underline"
                       aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--accent-lime)]"
+                      className="absolute inset-x-0 -bottom-[12px] h-[2px] bg-[var(--accent-lime)]"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
                     />
                   ) : null}
@@ -141,64 +180,138 @@ export function AppShellClient({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
-            {isOrganiser ? (
+          <div className="flex shrink-0 items-center gap-2.5">
+            {!hasAnyWorkspace ? (
               <Link
-                href="/organiser"
-                className="hidden items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[var(--surface-slate)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)] lg:inline-flex"
+                href="/organiser/onboarding"
+                className="hidden min-h-[38px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[var(--border-dark)] bg-[var(--surface-slate)]/70 px-3 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)] md:inline-flex"
               >
-                <LayoutGrid className="h-3.5 w-3.5 text-[var(--accent-lime)]" />
-                Organiser
-              </Link>
-            ) : null}
-            {isVenueManager ? (
-              <Link
-                href="/venue"
-                className="hidden items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[var(--surface-slate)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)] lg:inline-flex"
-              >
-                <Building2 className="h-3.5 w-3.5 text-[var(--accent-lime)]" />
-                Venue
-              </Link>
-            ) : null}
-            {isAdmin ? (
-              <Link
-                href="/admin"
-                className="hidden items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[var(--surface-slate)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-coral)] lg:inline-flex"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-coral)]" />
-                Admin
+                <PlusCircle className="h-3.5 w-3.5 text-[var(--accent-coral)]" />
+                Host an experience
               </Link>
             ) : null}
 
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2" ref={menuRef}>
                 <HeaderNotificationBell isOrganiser={isOrganiser} />
-                <Link
-                  href="/profile"
-                  className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-[var(--border-dark-strong)] bg-[var(--surface-slate)] px-2.5 py-1 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)]"
-                >
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent-coral)] text-[11px] font-bold text-[var(--surface-midnight)]">
-                    {user.displayName.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="hidden max-w-[110px] truncate sm:inline">
-                    {user.displayName}
-                  </span>
-                </Link>
-                <div className="hidden sm:block">
-                  <SignOutButton variant="ghost" tone="dark" />
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={menuOpen}
+                    aria-haspopup="menu"
+                    onClick={() =>
+                      setMenuOpenPath((prev) =>
+                        prev === pathname ? null : pathname,
+                      )
+                    }
+                    className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-2 rounded-lg border border-[var(--border-dark-strong)] bg-[var(--surface-slate)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)]"
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--accent-coral)] text-[11px] font-bold text-[var(--surface-midnight)]">
+                      {user.displayName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="hidden max-w-[120px] truncate sm:inline">
+                      {user.displayName}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[var(--text-on-dark-muted)] transition-transform ${
+                        menuOpen ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {menuOpen ? (
+                    <div
+                      role="menu"
+                      aria-label="Account and workspace navigation"
+                      className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border-dark-strong)] bg-[#14191F] p-1.5 text-[#F5F2EB] shadow-2xl"
+                    >
+                      <div className="border-b border-[var(--border-dark)] px-3 py-2.5">
+                        <p className="truncate text-xs font-bold text-[#F5F2EB]">
+                          {user.displayName}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--text-on-dark-muted)]">
+                          {user.email}
+                        </p>
+                      </div>
+
+                      <div className="py-1">
+                        <Link
+                          role="menuitem"
+                          href="/profile"
+                          className="flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[var(--surface-slate)]"
+                        >
+                          <User className="h-3.5 w-3.5 text-[var(--text-on-dark-muted)]" />
+                          Profile &amp; preferences
+                        </Link>
+                        {isOrganiser ? (
+                          <Link
+                            role="menuitem"
+                            href="/organiser"
+                            className="flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[var(--surface-slate)]"
+                          >
+                            <LayoutGrid className="h-3.5 w-3.5 text-[var(--accent-lime)]" />
+                            Organiser workspace
+                          </Link>
+                        ) : (
+                          <Link
+                            role="menuitem"
+                            href="/organiser/onboarding"
+                            className="flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[var(--surface-slate)]"
+                          >
+                            <PlusCircle className="h-3.5 w-3.5 text-[var(--accent-coral)]" />
+                            Host on {brandConfig.name}
+                          </Link>
+                        )}
+                        {isVenueManager ? (
+                          <Link
+                            role="menuitem"
+                            href="/venue"
+                            className="flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[var(--surface-slate)]"
+                          >
+                            <Building2 className="h-3.5 w-3.5 text-[var(--accent-lime)]" />
+                            Venue workspace
+                          </Link>
+                        ) : null}
+                        {isAdmin ? (
+                          <Link
+                            role="menuitem"
+                            href="/admin"
+                            className="flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#F5F2EB] hover:bg-[var(--surface-slate)]"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-coral)]" />
+                            Admin moderation
+                          </Link>
+                        ) : null}
+                      </div>
+
+                      <div className="border-t border-[var(--border-dark)] pt-1">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={signingOut}
+                          onClick={handleSignOut}
+                          className="flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-xs font-medium text-[#FF9B7D] hover:bg-[var(--surface-slate)] disabled:opacity-60"
+                        >
+                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                          {signingOut ? "Signing out..." : "Sign out"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ) : (
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href="/auth/login"
-                  className="inline-flex min-h-[36px] shrink-0 whitespace-nowrap items-center rounded-full border border-[var(--border-dark-strong)] bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--text-on-dark)] sm:text-[13px]"
+                  className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center rounded-lg border border-[var(--border-dark-strong)] bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--text-on-dark)] sm:text-[13px]"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="hidden min-h-[36px] shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--accent-coral)] px-4 py-1.5 text-xs font-semibold text-[var(--surface-midnight)] transition-colors hover:bg-[var(--accent-coral-hover)] sm:inline-flex sm:text-[13px]"
+                  className="hidden min-h-[38px] shrink-0 whitespace-nowrap items-center rounded-lg bg-[var(--accent-coral)] px-4 py-1.5 text-xs font-semibold text-[var(--surface-midnight)] transition-colors hover:bg-[var(--accent-coral-hover)] sm:inline-flex sm:text-[13px]"
                 >
                   Join
                 </Link>
@@ -211,37 +324,37 @@ export function AppShellClient({
       <main
         className={
           isFullBleedPage
-            ? "flex-1 pb-20 lg:pb-0"
-            : "mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 sm:px-6 lg:pb-16 lg:px-8"
+            ? "flex-1"
+            : "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:py-12 lg:px-8"
         }
       >
         {children}
       </main>
 
-      {/* Editorial Midnight Footer */}
-      <footer className="hidden border-t border-[var(--border-dark)] bg-[var(--surface-midnight)] text-[var(--text-on-dark)] lg:block">
-        <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
-          <div className="grid gap-10 md:grid-cols-12">
-            <div className="md:col-span-4">
+      {/* Editorial Midnight Footer (Responsive across Desktop, Tablet & Mobile) */}
+      <footer className="border-t border-[var(--border-dark)] bg-[var(--surface-midnight)] pb-24 text-[var(--text-on-dark)] lg:pb-12">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+          <div className="grid grid-cols-2 gap-8 md:grid-cols-12 md:gap-10">
+            <div className="col-span-2 md:col-span-4">
               <BrandLogo showTagline tone="light" />
               <p className="mt-3 max-w-sm text-xs leading-relaxed text-[var(--text-on-dark-muted)]">
-                {brandConfig.supportingLine} Curated local sports turfs, live
-                music, community circles, and workshops — launching in{" "}
+                {brandConfig.supportingLine} Local sports turfs, live acoustics,
+                hobby circles, and cultural gatherings — onboarding hosts in{" "}
                 {selectedCity?.name ?? "Vijayawada"}.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="font-mono-tech inline-flex items-center rounded-full border border-[var(--border-dark)] bg-[var(--surface-slate)] px-2.5 py-0.5 text-[10px] text-[var(--text-on-dark-muted)]">
+                <span className="font-mono-tech inline-flex items-center rounded-md border border-[var(--border-dark)] bg-[var(--surface-slate)] px-2.5 py-1 text-[10px] text-[var(--text-on-dark-muted)]">
                   16.5062° N · 80.6480° E
                 </span>
                 {isDemoMode ? (
-                  <span className="font-mono-tech inline-flex items-center rounded-full border border-[var(--accent-lime)]/30 bg-[var(--accent-lime-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-lime)]">
+                  <span className="font-mono-tech inline-flex items-center rounded-md border border-[var(--accent-lime)]/30 bg-[var(--accent-lime-soft)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-lime)]">
                     Sample Vijayawada catalogue
                   </span>
                 ) : null}
               </div>
             </div>
 
-            <div className="md:col-span-2">
+            <div className="col-span-1 md:col-span-2">
               <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-on-dark-muted)]">
                 Vijayawada Hubs
               </p>

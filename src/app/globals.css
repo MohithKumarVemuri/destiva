@@ -74,6 +74,9 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
+  --radius-card: 0.875rem;
+  --radius-input: 0.5rem;
+  --radius-control: 0.5rem;
 }
 
 @theme inline {

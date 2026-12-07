@@ -14,7 +14,7 @@ const EDITORIAL_EASE = [0.16, 1, 0.3, 1] as const;
 export function Reveal({
   children,
   delay = 0,
-  y = 18,
+  y = 10,
   className = "",
 }: {
   children: ReactNode;
@@ -22,12 +22,16 @@ export function Reveal({
   y?: number;
   className?: string;
 }) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <motion.div
-      initial={{ opacity: 0, y }}
+      initial={{ opacity: 1, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.55, delay, ease: EDITORIAL_EASE }}
+      transition={{ duration: 0.45, delay, ease: EDITORIAL_EASE }}
       className={className}
     >
       {children}
@@ -42,24 +46,7 @@ export function StaggerGrid({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: "some" }}
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: 0.06,
-          },
-        },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 export function StaggerItem({
@@ -69,16 +56,16 @@ export function StaggerItem({
   children: ReactNode;
   className?: string;
 }) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 18 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.48, ease: EDITORIAL_EASE },
-        },
-      }}
+      initial={{ opacity: 1, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.38, ease: EDITORIAL_EASE }}
       className={className}
     >
       {children}

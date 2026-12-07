@@ -6,10 +6,12 @@ import {
   CalendarDays,
   Compass,
   MapPin,
+  PlusCircle,
   Search,
   Sparkles,
 } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 import { SpatialTiltCard } from "@/components/motion/primitives";
@@ -23,6 +25,7 @@ interface CinematicHeroProps {
   cityName: string;
   localityName: string | null;
   totalLiveCount: number;
+  localityCount?: number;
   featuredEvent: PublicEventCardDto | null;
   heroVideoSrc?: string | null;
 }
@@ -31,6 +34,7 @@ export function CinematicHero({
   cityName,
   localityName,
   totalLiveCount,
+  localityCount = 11,
   featuredEvent,
   heroVideoSrc = null,
 }: CinematicHeroProps) {
@@ -72,21 +76,24 @@ export function CinematicHero({
             loop
             playsInline
             poster="/images/hero-vijayawada-night.jpg"
-            className="h-full w-full object-cover opacity-65"
+            className="h-full w-full object-cover opacity-70"
           >
             <source src={heroVideoSrc} type="video/mp4" />
           </video>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src="/images/hero-vijayawada-night.jpg"
             alt=""
-            className="animate-ambient-drift h-full w-full object-cover opacity-65"
+            fill
+            priority
+            sizes="100vw"
+            style={{ objectPosition: "center 45%" }}
+            className="animate-ambient-drift object-cover opacity-70"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#101317] via-[#101317]/82 to-[#101317]/40" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#101317] via-transparent to-[#101317]/55" />
-        <div className="spatial-grid-bg absolute inset-0 opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#101317] via-[#101317]/84 to-[#101317]/38" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#101317] via-transparent to-[#101317]/60" />
+        <div className="spatial-grid-bg absolute inset-0 opacity-45" />
       </motion.div>
 
       <motion.div
@@ -96,34 +103,28 @@ export function CinematicHero({
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           {/* Left 8 Columns: Monumental Typography & Command Search */}
           <div className="space-y-7 lg:col-span-8">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-wrap items-center gap-3"
-            >
-              <span className="font-mono-tech inline-flex items-center gap-2 rounded-full border border-[var(--border-dark-strong)] bg-[#202A32]/85 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F5F2EB] backdrop-blur-md">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent-lime)]" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono-tech inline-flex items-center gap-2 rounded-md border border-[var(--border-dark-strong)] bg-[#1B222A]/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F5F2EB]">
+                <span className="h-2 w-2 rounded-full bg-[var(--accent-lime)]" />
                 {localityName ? `${localityName} · ${cityName}` : `${cityName} · Andhra Pradesh`}
               </span>
-              <span className="font-mono-tech hidden items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[#101317]/75 px-3 py-1 text-[11px] text-[var(--text-on-dark-muted)] sm:inline-flex">
+              <span className="font-mono-tech hidden items-center gap-1.5 rounded-md border border-[var(--border-dark)] bg-[#101317]/80 px-2.5 py-1 text-[11px] text-[var(--text-on-dark-muted)] sm:inline-flex">
                 <Compass className="h-3 w-3 text-[var(--accent-coral)]" aria-hidden="true" />
                 16.5062° N · 80.6480° E
               </span>
               {totalLiveCount > 0 ? (
-                <span className="font-mono-tech inline-flex items-center rounded-full bg-[var(--accent-lime-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-lime)]">
-                  {totalLiveCount} live listings
+                <span className="font-mono-tech inline-flex items-center rounded-md bg-[var(--accent-lime-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-lime)]">
+                  {totalLiveCount} live {totalLiveCount === 1 ? "listing" : "listings"}
                 </span>
-              ) : null}
-            </motion.div>
+              ) : (
+                <span className="font-mono-tech inline-flex items-center rounded-md border border-[var(--accent-coral)]/35 bg-[var(--accent-coral)]/12 px-2.5 py-1 text-[11px] font-semibold text-[#FF9B7D]">
+                  {localityCount} active neighbourhoods
+                </span>
+              )}
+            </div>
 
             <div className="space-y-4">
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-                className="font-display text-4xl font-extrabold leading-[1.03] tracking-tight text-[#F5F2EB] sm:text-5xl lg:text-[4rem]"
-              >
+              <h1 className="font-display text-4xl font-extrabold leading-[1.03] tracking-tight text-[#F5F2EB] sm:text-5xl lg:text-[4rem]">
                 {localityName ? (
                   <>
                     Your city has a{" "}
@@ -137,26 +138,19 @@ export function CinematicHero({
                     side.
                   </>
                 )}
-              </motion.h1>
+              </h1>
 
-              <motion.p
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className="max-w-2xl text-base leading-relaxed text-[#CBD3DA] sm:text-lg"
-              >
-                Find the games, gatherings, sounds and experiences happening around you.
-              </motion.p>
+              <p className="max-w-2xl text-base leading-relaxed text-[#CBD3DA] sm:text-lg">
+                Find floodlit turfs, acoustic courtyard nights, local hobby
+                circles, and verified city gatherings in {cityName}.
+              </p>
             </div>
 
-            {/* Sophisticated Glassmorphic Search & Date Command Bar */}
-            <motion.form
+            {/* Architectural Search & Date Command Bar */}
+            <form
               action="/explore"
               method="GET"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="grid gap-2 rounded-2xl border border-[var(--border-dark-strong)] bg-[#101317]/85 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl sm:grid-cols-12 sm:items-center"
+              className="grid gap-2 rounded-xl border border-[var(--border-dark-strong)] bg-[#101317]/90 p-2 shadow-2xl shadow-black/45 backdrop-blur-md sm:grid-cols-12 sm:items-center"
             >
               <label htmlFor="hero-search-query" className="relative sm:col-span-6">
                 <span className="sr-only">Search experiences, venues, or sports</span>
@@ -169,7 +163,7 @@ export function CinematicHero({
                   type="search"
                   name="q"
                   placeholder="Box cricket, acoustic live, filter coffee…"
-                  className="min-h-[46px] w-full rounded-xl bg-transparent pr-3 pl-10 text-sm text-[#F5F2EB] placeholder:text-[#8E9AA5] focus:outline-none"
+                  className="min-h-[46px] w-full rounded-lg bg-transparent pr-3 pl-10 text-sm text-[#F5F2EB] placeholder:text-[#8E9AA5] focus:outline-none"
                 />
               </label>
 
@@ -186,7 +180,7 @@ export function CinematicHero({
                   id="hero-date-select"
                   name="date"
                   defaultValue=""
-                  className="min-h-[46px] w-full cursor-pointer rounded-xl bg-transparent pr-2 pl-9 text-xs font-semibold text-[#F5F2EB] focus:outline-none [&>option]:bg-[#101317] [&>option]:text-[#F5F2EB]"
+                  className="min-h-[46px] w-full cursor-pointer rounded-lg bg-transparent pr-2 pl-9 text-xs font-semibold text-[#F5F2EB] focus:outline-none [&>option]:bg-[#101317] [&>option]:text-[#F5F2EB]"
                 >
                   <option value="">Any date</option>
                   <option value="today">Today</option>
@@ -198,59 +192,54 @@ export function CinematicHero({
               <div className="sm:col-span-3">
                 <button
                   type="submit"
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-coral)] px-5 text-xs font-bold uppercase tracking-[0.08em] text-[#101317] transition-all hover:bg-[var(--accent-coral-hover)] active:scale-[0.98]"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-coral)] px-5 text-xs font-bold uppercase tracking-[0.08em] text-[#101317] transition-all hover:bg-[var(--accent-coral-hover)] active:scale-[0.98]"
                 >
                   <span>Explore</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
-            </motion.form>
+            </form>
 
-            {/* Quick Exploration Action Chips */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.28 }}
-              className="flex flex-wrap items-center gap-2.5 text-xs font-semibold"
-            >
+            {/* Disciplined Quick-Filter Links (Clean Architectural Row, Low Visual Noise) */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#CBD3DA]">
               <Link
                 href="/explore?date=today"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[#202A32]/75 px-3.5 py-1.5 text-[#F5F2EB] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 border-b border-transparent py-1 transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-lime)]" />
-                Happening now
+                Happening today
               </Link>
               <Link
                 href="/explore?date=weekend"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[#202A32]/75 px-3.5 py-1.5 text-[#F5F2EB] transition-colors hover:border-[var(--accent-coral)] hover:text-[var(--accent-coral)]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 border-b border-transparent py-1 transition-colors hover:border-[var(--accent-coral)] hover:text-[var(--accent-coral)]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-coral)]" />
                 This weekend
               </Link>
               <Link
                 href="/categories/sports"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[#202A32]/75 px-3.5 py-1.5 text-[#F5F2EB] transition-colors hover:border-[var(--accent-lime)]"
+                className="inline-flex min-h-[36px] items-center border-b border-transparent py-1 transition-colors hover:border-[#F5F2EB]/50 hover:text-[#F5F2EB]"
               >
-                Night turf &amp; sports
+                Sports &amp; turfs
               </Link>
               <Link
-                href="/explore?price=free"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-dark)] bg-[#202A32]/75 px-3.5 py-1.5 text-[#F5F2EB] transition-colors hover:border-white/40"
+                href="/venues"
+                className="inline-flex min-h-[36px] items-center border-b border-transparent py-1 transition-colors hover:border-[#F5F2EB]/50 hover:text-[#F5F2EB]"
               >
-                Free hidden gems
+                Book venue slots
               </Link>
-            </motion.div>
+            </div>
           </div>
 
-          {/* Right 4 Columns: 3D Floating Spotlight Dispatch Card */}
+          {/* Right 4 Columns: 3D Floating Live Dispatch OR Honest Launch Cohort Card */}
           <div className="lg:col-span-4">
             {featuredEvent && featuredSchedule ? (
-              <SpatialTiltCard maxTilt={5} glowColor="rgba(201, 243, 106, 0.16)">
+              <SpatialTiltCard maxTilt={4} glowColor="rgba(201, 243, 106, 0.16)">
                 <Link
                   href={`/events/${featuredEvent.slug}`}
-                  className="group/card block overflow-hidden rounded-2xl border border-[var(--border-dark-strong)] bg-[#202A32]/85 p-3 shadow-2xl shadow-black/45 backdrop-blur-xl transition-colors hover:border-[var(--accent-lime)]/60"
+                  className="group/card block overflow-hidden rounded-xl border border-[var(--border-dark-strong)] bg-[#1B222A]/90 p-3 shadow-2xl shadow-black/45 backdrop-blur-md transition-colors hover:border-[var(--accent-lime)]/60"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-[#101317]">
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[#101317]">
                     {featuredEvent.posterUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -260,11 +249,11 @@ export function CinematicHero({
                       />
                     ) : null}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#101317]/80 via-transparent to-transparent" />
-                    <span className="font-mono-tech absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#101317]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-lime)] backdrop-blur-sm">
+                    <span className="font-mono-tech absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-[#101317]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-lime)] backdrop-blur-sm">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       Featured Dispatch
                     </span>
-                    <span className="font-mono-tech absolute right-2.5 bottom-2.5 rounded-full bg-[var(--accent-coral)] px-2.5 py-0.5 text-[11px] font-bold text-[#101317]">
+                    <span className="font-mono-tech absolute right-2.5 bottom-2.5 rounded-md bg-[var(--accent-coral)] px-2.5 py-0.5 text-[11px] font-bold text-[#101317]">
                       {formatInrPrice(
                         featuredEvent.priceMode,
                         featuredEvent.priceAmountInr,
@@ -295,18 +284,42 @@ export function CinematicHero({
                 </Link>
               </SpatialTiltCard>
             ) : (
-              <div className="rounded-2xl border border-[var(--border-dark)] bg-[#202A32]/80 p-5 backdrop-blur-xl">
-                <p className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--accent-lime)]">
-                  Prakasam Barrage &amp; Riverfront
-                </p>
-                <p className="mt-2 font-display text-lg font-bold text-[#F5F2EB]">
-                  {cityName} After Dark
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#9BA7B2]">
-                  Discover verified evening turfs, riverside cycling groups, and
-                  acoustic spaces across the city.
-                </p>
-              </div>
+              <SpatialTiltCard maxTilt={3.5} glowColor="rgba(255, 112, 74, 0.14)">
+                <div className="rounded-xl border border-[var(--border-dark-strong)] bg-[#14191F]/92 p-5 shadow-2xl shadow-black/45 backdrop-blur-md">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-lime)]">
+                      {cityName} Launch Cohort
+                    </span>
+                    <span className="font-mono-tech rounded-sm bg-[var(--accent-coral)]/15 px-2 py-0.5 text-[10px] font-semibold text-[#FF9B7D]">
+                      Onboarding Hosts
+                    </span>
+                  </div>
+                  <p className="mt-2.5 font-display text-xl font-bold text-[#F5F2EB]">
+                    Built for real local gatherings
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#CBD3DA]">
+                    First listings are onboarding directly with verified{" "}
+                    {cityName} organisers, sports turfs, and community clubs — no
+                    placeholder events or inflated metrics.
+                  </p>
+                  <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border-dark)] pt-4 sm:flex-row lg:flex-col">
+                    <Link
+                      href="/organiser/onboarding"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-lime)] px-4 text-xs font-bold text-[#101317] transition-colors hover:bg-[var(--accent-lime-hover)]"
+                    >
+                      <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Host an experience</span>
+                    </Link>
+                    <Link
+                      href="/cities/vijayawada"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-dark-strong)] bg-[#202A32]/70 px-4 text-xs font-semibold text-[#F5F2EB] transition-colors hover:border-[var(--accent-coral)]"
+                    >
+                      <span>Explore {localityCount} hubs</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </SpatialTiltCard>
             )}
           </div>
         </div>

@@ -22,6 +22,7 @@ async function SavedContent() {
     <div className="space-y-8">
       <Reveal>
         <SectionHeader
+          as="h1"
           eyebrow="Personal Shortlist"
           title="Saved experiences"
           subtitle="Experiences and sports sessions bookmarked to your DESTIVA account."
@@ -52,7 +53,7 @@ async function SavedContent() {
           </p>
           <Link
             href="/explore"
-            className="mt-6 inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+            className="mt-6 inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
           >
             <span>Explore experiences</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -27,6 +27,7 @@ async function VenuesDirectoryContent() {
   return (
     <div className="space-y-8">
       <SectionHeader
+        as="h1"
         eyebrow={`Sports Turfs & Studios · ${cityName}`}
         title="Book recurring facility slots"
         subtitle="Reserve floodlit cricket turfs, badminton courts, pickleball pitches, and studios by hour — separate from fixed-date event passes."
@@ -94,7 +95,7 @@ async function VenuesDirectoryContent() {
 
               <Link
                 href={`/venues/${v.slug}`}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#101317] px-4 text-xs font-bold text-[var(--accent-lime)] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#101317] px-4 text-xs font-bold text-[var(--accent-lime)] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
               >
                 <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                 View slot schedule
@@ -104,8 +105,30 @@ async function VenuesDirectoryContent() {
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-paper)] p-10 text-center text-sm text-[var(--text-secondary)]">
-          No verified venues with active slot schedules in {cityName} yet.
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-8 sm:p-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            Venue onboarding · {cityName}
+          </p>
+          <h2 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+            No verified facility schedules live in {cityName} yet
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            Turf, court, and studio slot schedules appear here once local venue operators complete onboarding and verification. Check back soon or host your own sessions.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link
+              href="/organiser/onboarding"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-lg bg-[#101317] px-4 text-xs font-semibold text-[#F5F2EB] transition-colors hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+            >
+              Apply to list a venue or session
+            </Link>
+            <Link
+              href="/explore"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-strong)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+            >
+              Browse experience categories
+            </Link>
+          </div>
         </div>
       )}
     </div>
