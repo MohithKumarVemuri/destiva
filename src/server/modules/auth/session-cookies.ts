@@ -4,6 +4,7 @@ import { getServerEnv } from "@/config/env";
 import { getDb } from "@/db";
 import { isSupabaseAuthEnabled } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logServerEvent } from "@/server/modules/observability/logger";
 import {
   getSessionByRawToken,
   SESSION_COOKIE_NAME,
@@ -13,6 +14,7 @@ import { syncAndLoadSupabaseSession } from "./supabase-sync";
 
 export const getCurrentSession = cache(
   async (): Promise<SessionContext | null> => {
+    const t0 = Date.now();
     if (isSupabaseAuthEnabled()) {
       const supabase = await createSupabaseServerClient();
       if (!supabase) {
@@ -20,12 +22,22 @@ export const getCurrentSession = cache(
       }
 
       const { data, error } = await supabase.auth.getUser();
+      const authMs = Date.now() - t0;
       if (error || !data.user) {
+        if (authMs > 2000) {
+          logServerEvent("warn", "auth.session.slow_get_user", { authMs });
+        }
         return null;
       }
 
+      const tDb = Date.now();
       const db = await getDb();
-      return syncAndLoadSupabaseSession(db, data.user);
+      const session = await syncAndLoadSupabaseSession(db, data.user);
+      const dbMs = Date.now() - tDb;
+      if (authMs + dbMs > 2000) {
+        logServerEvent("warn", "auth.session.slow_load", { authMs, dbMs });
+      }
+      return session;
     }
 
     const cookieStore = await cookies();

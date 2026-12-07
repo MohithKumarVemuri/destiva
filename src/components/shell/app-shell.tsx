@@ -5,16 +5,39 @@ import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { isSupabaseAuthEnabled } from "@/lib/supabase/config";
 import { getCurrentSession } from "@/server/modules/auth/session-cookies";
+import { logServerEvent } from "@/server/modules/observability/logger";
 import { resolveActiveLocationContext } from "@/server/modules/preferences/location-cookies";
 import { AppShellClient } from "./app-shell-client";
 
+async function loadAppShellData() {
+  const t0 = Date.now();
+  const db = await getDb();
+  const tSeed = Date.now();
+  await ensureSeeded(db);
+  const seedMs = Date.now() - tSeed;
+
+  const tSess = Date.now();
+  const session = await getCurrentSession();
+  const sessionMs = Date.now() - tSess;
+
+  const tLoc = Date.now();
+  const locationContext = await resolveActiveLocationContext(db, session);
+  const locMs = Date.now() - tLoc;
+  const totalMs = Date.now() - t0;
+  if (totalMs > 2000) {
+    logServerEvent("warn", "ssr.appshell.slow", {
+      totalMs,
+      seedMs,
+      sessionMs,
+      locMs,
+    });
+  }
+  return { session, locationContext };
+}
+
 export async function AppShell({ children }: { children: ReactNode }) {
   await connection();
-  const db = await getDb();
-  await ensureSeeded(db);
-
-  const session = await getCurrentSession();
-  const locationContext = await resolveActiveLocationContext(db, session);
+  const { session, locationContext } = await loadAppShellData();
   const env = getServerEnv();
   const isDemoMode =
     !isSupabaseAuthEnabled() &&

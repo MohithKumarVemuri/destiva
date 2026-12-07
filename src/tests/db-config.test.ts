@@ -47,6 +47,10 @@ describe("Supabase & PostgreSQL Connection Options", () => {
     assert.equal(opts.prepare, false);
     assert.equal(opts.ssl, "require");
     assert.equal(opts.max, 5);
+    assert.equal(opts.max_pipeline, 1);
+    assert.equal(opts.fetch_types, false);
+    assert.equal(opts.queue_timeout, 10);
+    assert.equal(opts.query_timeout, 15);
   });
 
   it("allows prepared statements on direct Supabase port 5432 and localhost without SSL", () => {

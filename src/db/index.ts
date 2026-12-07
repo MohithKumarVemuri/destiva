@@ -58,6 +58,12 @@ export interface PostgresConnectionOptions {
   connect_timeout: number;
   prepare: boolean;
   ssl: "require" | false;
+  max_pipeline: number;
+  fetch_types: boolean;
+  queue_timeout: number;
+  query_timeout: number;
+  max_lifetime: number;
+  keep_alive: number;
 }
 
 export function resolvePostgresConnectionOptions(
@@ -95,10 +101,18 @@ export function resolvePostgresConnectionOptions(
 
   return {
     max,
-    idle_timeout: 20,
-    connect_timeout: 15,
+    idle_timeout: isProd || isPooler ? 10 : 20,
+    connect_timeout: 10,
     prepare,
     ssl,
+    // Disable query pipelining & pg_type auto-fetching over Supavisor transaction pooler
+    // and enforce bounded queue/query timeouts so serverless SSR never hangs 300s silently.
+    max_pipeline: isPooler ? 1 : 100,
+    fetch_types: false,
+    queue_timeout: 10,
+    query_timeout: 15,
+    max_lifetime: 300,
+    keep_alive: 15,
   };
 }
 
