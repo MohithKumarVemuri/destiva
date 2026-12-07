@@ -39,6 +39,7 @@ module.registerHooks({
     if (
       (specifier.startsWith("./") || specifier.startsWith("../")) &&
       context.parentURL?.startsWith("file:") &&
+      !context.parentURL.includes("node_modules") &&
       !path.extname(specifier)
     ) {
       const parentDir = path.dirname(fileURLToPath(context.parentURL));

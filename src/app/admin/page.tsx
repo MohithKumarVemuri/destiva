@@ -1,46 +1,53 @@
-import { count, desc } from "drizzle-orm";
+import { count } from "drizzle-orm";
 import { ShieldCheck } from "lucide-react";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { AdminFinanceConsole } from "@/components/admin/admin-finance-console";
+import { AdminGrowthAnalytics } from "@/components/admin/admin-growth-analytics";
+import { AdminModerationConsole } from "@/components/admin/admin-moderation-console";
 import { getDb } from "@/db";
-import { auditLogs, categories, cities, localities } from "@/db/schema";
+import { categories, cities, localities } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { requirePageRole } from "@/server/modules/auth/page-guard";
+import { getGrowthAnalyticsDashboard } from "@/server/modules/growth/analytics";
+import { listAdminModerationWorkspace } from "@/server/modules/moderation/service";
+import { getAdminFinancialOverview } from "@/server/modules/payments/ledger";
 
 async function AdminContent() {
+  await connection();
   const { user } = await requirePageRole(["admin"], "/admin");
   const db = await getDb();
   await ensureSeeded(db);
 
-  const [[cityCount], [localityCount], [categoryCount], recentAudit] =
-    await Promise.all([
-      db.select({ value: count() }).from(cities),
-      db.select({ value: count() }).from(localities),
-      db.select({ value: count() }).from(categories),
-      db
-        .select({
-          id: auditLogs.id,
-          action: auditLogs.action,
-          targetType: auditLogs.targetType,
-          createdAt: auditLogs.createdAt,
-        })
-        .from(auditLogs)
-        .orderBy(desc(auditLogs.createdAt))
-        .limit(8),
-    ]);
+  const [
+    [cityCount],
+    [localityCount],
+    [categoryCount],
+    workspace,
+    financeOverview,
+    growthAnalytics,
+  ] = await Promise.all([
+    db.select({ value: count() }).from(cities),
+    db.select({ value: count() }).from(localities),
+    db.select({ value: count() }).from(categories),
+    listAdminModerationWorkspace(db),
+    getAdminFinancialOverview(db),
+    getGrowthAnalyticsDashboard(db),
+  ]);
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[var(--border-subtle)] pb-5">
-        <span className="inline-flex items-center gap-1.5 rounded-sm bg-[var(--accent-coral-soft)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-coral-ink)]">
+      <div className="rounded-2xl border border-[var(--border-dark-strong)] bg-[#101317] p-6 text-[#F5F2EB]">
+        <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-coral)]/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-coral)]">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Admin Moderation Foundation
+          Trust, Verification &amp; Moderation Console
         </span>
-        <h1 className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)]">
-          Platform Overview · {user.displayName}
+        <h1 className="mt-3 font-display text-2xl font-bold">
+          Platform Moderation · {user.displayName}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Server-verified admin access. Full moderation queues, organiser
-          verification, and taxonomy controls complete in the admin sprint.
+        <p className="mt-1 text-sm text-[var(--text-on-dark-muted)]">
+          Server-verified admin workspace for verifying organisers &amp; venues,
+          reviewing pending event submissions, and resolving safety reports.
         </p>
       </div>
 
@@ -55,7 +62,7 @@ async function AdminContent() {
         </div>
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-            Vijayawada Localities
+            Configured Localities
           </p>
           <p className="mt-1 font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {localityCount?.value ?? 0}
@@ -71,17 +78,28 @@ async function AdminContent() {
         </div>
       </div>
 
+      <AdminModerationConsole
+        organizers={workspace.organizers}
+        venues={workspace.venues}
+        pendingEvents={workspace.pendingEvents}
+        reports={workspace.reports}
+      />
+
+      <AdminFinanceConsole finance={financeOverview} />
+
+      <AdminGrowthAnalytics analytics={growthAnalytics} />
+
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
         <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
           Recent Security &amp; Audit Log
         </h2>
-        {recentAudit.length === 0 ? (
+        {workspace.recentAudit.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             No audit events recorded yet.
           </p>
         ) : (
           <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
-            {recentAudit.map((entry) => (
+            {workspace.recentAudit.map((entry) => (
               <li
                 key={entry.id}
                 className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"

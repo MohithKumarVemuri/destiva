@@ -242,9 +242,10 @@ export function OrganiserOnboardingForm({
           className="mt-0.5 h-4 w-4 shrink-0 rounded-xs border-[var(--border-strong)] accent-[var(--brand-primary)]"
         />
         <span>
-          I confirm that listings I submit are accurate, safe, and authorised,
-          and I agree to honour transparent availability, pricing, and
-          cancellation rules.
+          I confirm all six pilot checklist commitments: my identity and support
+          contact are genuine, I hold authority to list this venue or event,
+          my photographs, pricing, capacity, and schedules are accurate, and I
+          agree to honour DESTIVA&apos;s cancellation and refund rules.
         </span>
       </label>
 

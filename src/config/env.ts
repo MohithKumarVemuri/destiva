@@ -28,6 +28,19 @@ const serverEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().optional(),
   STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
   SUPABASE_STORAGE_BUCKET: z.string().trim().default("posters"),
+  PAYMENT_GATEWAY_MODE: z
+    .enum(["sandbox", "razorpay_test"])
+    .default("sandbox"),
+  RAZORPAY_KEY_ID: z.string().trim().optional(),
+  RAZORPAY_KEY_SECRET: z.string().trim().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional(),
+  PAYMENT_ALLOW_LIVE_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  PAYMENT_PLATFORM_FEE_BPS: z.coerce.number().int().min(0).max(2000).default(0),
+  PAYMENT_TAX_ON_FEE_BPS: z.coerce.number().int().min(0).max(3000).default(0),
+  CHECKOUT_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -62,11 +75,28 @@ export function getServerEnv(): ServerEnv {
       process.env.SUPABASE_SERVICE_ROLE_KEY || undefined,
     STORAGE_DRIVER: process.env.STORAGE_DRIVER || undefined,
     SUPABASE_STORAGE_BUCKET: process.env.SUPABASE_STORAGE_BUCKET || undefined,
+    PAYMENT_GATEWAY_MODE: process.env.PAYMENT_GATEWAY_MODE || undefined,
+    RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || undefined,
+    RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || undefined,
+    RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET || undefined,
+    PAYMENT_ALLOW_LIVE_MODE: process.env.PAYMENT_ALLOW_LIVE_MODE || undefined,
+    PAYMENT_PLATFORM_FEE_BPS: process.env.PAYMENT_PLATFORM_FEE_BPS || undefined,
+    PAYMENT_TAX_ON_FEE_BPS: process.env.PAYMENT_TAX_ON_FEE_BPS || undefined,
+    CHECKOUT_HOLD_MINUTES: process.env.CHECKOUT_HOLD_MINUTES || undefined,
   });
 
   if (!parsed.success) {
     throw new Error(
       `Invalid server environment configuration: ${parsed.error.message}`,
+    );
+  }
+
+  if (
+    parsed.data.RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
+    !parsed.data.PAYMENT_ALLOW_LIVE_MODE
+  ) {
+    throw new Error(
+      "Live Razorpay credentials (rzp_live_*) are blocked in sandbox mode. Use rzp_test_* test keys or deterministic sandbox mode.",
     );
   }
 

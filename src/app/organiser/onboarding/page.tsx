@@ -35,7 +35,7 @@ async function OnboardingContent() {
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
         <div className="border-b border-[var(--border-subtle)] pb-5">
           <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-coral)]">
-            Host Onboarding
+            Host Onboarding · Vijayawada Pilot
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold text-[var(--text-primary)]">
             {existing ? "Organiser profile" : `Host on ${brandConfig.name}`}
@@ -45,6 +45,20 @@ async function OnboardingContent() {
               ? "Update your organisation details and operating neighbourhoods. Verification is managed by platform moderators."
               : "Tell us about your events, sports sessions, or community group to start drafting and publishing local experiences."}
           </p>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs text-[var(--text-secondary)]">
+          <p className="font-heading text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-primary)]">
+            Organiser &amp; Venue Verification Checklist
+          </p>
+          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            <li>1. Verified identity &amp; reachable local phone/email</li>
+            <li>2. Venue or organiser authority confirmation</li>
+            <li>3. Genuine facility/event photography &amp; exact Vijayawada map pin</li>
+            <li>4. Accurate INR pricing, slot capacity &amp; cutoff rules</li>
+            <li>5. Clear cancellation &amp; refund policy commitment</li>
+            <li>6. Active attendee support contact &amp; QR check-in readiness</li>
+          </ul>
         </div>
 
         <div className="mt-6">

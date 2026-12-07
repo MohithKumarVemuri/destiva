@@ -1,10 +1,12 @@
 import { asc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { brandConfig } from "@/config/brand";
 import type { AppDatabase } from "@/db";
 import {
   categories,
   cities,
   localities,
+  CATEGORY_ACCENTS,
   type CategoryAccent,
 } from "@/db/schema";
 
@@ -153,4 +155,78 @@ export function resolveCitySelection(
     city.localities.find((l) => l.slug === requestedLocalitySlug) ?? null;
 
   return { city, locality };
+}
+
+export const createCategoryInputSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens."),
+  description: z.string().trim().min(6).max(200),
+  accentToken: z.enum(CATEGORY_ACCENTS).default("teal"),
+  iconName: z.string().trim().min(2).max(40).default("sparkles"),
+  parentSlug: z.string().trim().optional(),
+});
+
+/**
+ * Adds or updates an active discovery category dynamically without schema changes.
+ */
+export async function createMarketplaceCategory(
+  db: AppDatabase,
+  rawInput: unknown,
+): Promise<{ id: string; slug: string; name: string }> {
+  const input = createCategoryInputSchema.parse(rawInput);
+
+  let parentId: string | null = null;
+  if (input.parentSlug) {
+    const [parent] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.slug, input.parentSlug))
+      .limit(1);
+    if (!parent) {
+      throw new Error(`Parent category "${input.parentSlug}" not found.`);
+    }
+    parentId = parent.id;
+  }
+
+  const [existing] = await db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(eq(categories.slug, input.slug))
+    .limit(1);
+
+  if (existing) {
+    await db
+      .update(categories)
+      .set({
+        name: input.name,
+        description: input.description,
+        accentToken: input.accentToken,
+        iconName: input.iconName,
+        parentId,
+        isActive: true,
+      })
+      .where(eq(categories.id, existing.id));
+    return { id: existing.id, slug: input.slug, name: input.name };
+  }
+
+  const [inserted] = await db
+    .insert(categories)
+    .values({
+      name: input.name,
+      slug: input.slug,
+      description: input.description,
+      accentToken: input.accentToken,
+      iconName: input.iconName,
+      parentId,
+      isActive: true,
+      sortOrder: 50,
+    })
+    .returning({ id: categories.id, slug: categories.slug, name: categories.name });
+
+  return inserted!;
 }

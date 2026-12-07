@@ -251,7 +251,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-inverse)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-coral)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -325,6 +325,7 @@ export function LoginForm({
 
 interface RegisterFormProps {
   nextPath?: string | null;
+  initialReferralCode?: string | null;
   cityName: string;
   citySlug: string;
   localities: LocalitySummary[];
@@ -332,6 +333,7 @@ interface RegisterFormProps {
 
 export function RegisterForm({
   nextPath,
+  initialReferralCode,
   cityName,
   citySlug,
   localities,
@@ -341,6 +343,9 @@ export function RegisterForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [localitySlug, setLocalitySlug] = useState("");
+  const [referralCode, setReferralCode] = useState(
+    initialReferralCode?.trim().toUpperCase() ?? "",
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmationMessage, setConfirmationMessage] = useState<string | null>(
@@ -364,6 +369,7 @@ export function RegisterForm({
           password,
           citySlug,
           localitySlug: localitySlug || undefined,
+          referralCode: referralCode.trim() || undefined,
           next: nextPath ? getSafeNextPath(nextPath) : undefined,
         }),
       });
@@ -514,10 +520,37 @@ export function RegisterForm({
           </div>
         ) : null}
 
+        <div>
+          <label
+            htmlFor="register-referral-code"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]"
+          >
+            Referral code{" "}
+            <span className="font-normal lowercase text-[var(--text-muted)]">
+              (optional)
+            </span>
+          </label>
+          <input
+            id="register-referral-code"
+            name="referralCode"
+            type="text"
+            maxLength={32}
+            value={referralCode}
+            onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+            placeholder="e.g. DST-ABC123"
+            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 font-mono-tech text-sm uppercase text-[var(--text-primary)] placeholder:normal-case placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
+          />
+          {initialReferralCode ? (
+            <p className="mt-1 text-[11px] font-medium text-[#153D32]">
+              Invite applied: unlock non-monetary explorer perks when your first booking is confirmed.
+            </p>
+          ) : null}
+        </div>
+
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-inverse)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-coral)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
         >
           {submitting ? (
             <>

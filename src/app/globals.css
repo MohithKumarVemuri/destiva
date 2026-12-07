@@ -1,57 +1,72 @@
 @import "tailwindcss";
 
 :root {
-  /* DESTIVA Editorial Design System Tokens */
-  --bg-canvas: #F7F5EF;
+  /* DESTIVA Sprint 4.2 — Nocturnal Editorial Atlas Design System */
+  --surface-midnight: #101317;
+  --surface-slate: #202A32;
+  --surface-slate-elevated: #27333D;
+  --surface-cloud: #F5F2EB;
+  --surface-paper: #FFFFFF;
+
+  --accent-coral: #FF704A;
+  --accent-coral-hover: #E85C37;
+  --accent-coral-soft: #FFEBE5;
+  --accent-coral-ink: #8E2C12;
+
+  --accent-lime: #C9F36A;
+  --accent-lime-hover: #B8E652;
+  --accent-lime-soft: rgba(201, 243, 106, 0.16);
+  --accent-lime-ink: #101317;
+
+  /* Light-surface & compatibility tokens */
+  --bg-canvas: #F5F2EB;
   --bg-surface: #FFFFFF;
-  --bg-secondary: #E7EDE7;
-  --bg-muted: #EDEBE3;
-  --bg-elevated: #FAF8F4;
+  --bg-secondary: #ECE8DE;
+  --bg-muted: #E6E1D5;
+  --bg-elevated: #FAF8F3;
 
-  --brand-primary: #153D32;
-  --brand-primary-hover: #0E2B23;
-  --brand-primary-soft: #E7EDE7;
+  --brand-primary: #101317;
+  --brand-primary-hover: #202A32;
+  --brand-primary-soft: #E6ECE8;
 
-  --text-primary: #18211E;
-  --text-secondary: #48544F;
-  --text-muted: #68736E;
-  --text-inverse: #F7F5EF;
+  --text-primary: #101317;
+  --text-secondary: #3E4A54;
+  --text-muted: #5F6C77;
+  --text-inverse: #F5F2EB;
+  --text-on-dark: #F5F2EB;
+  --text-on-dark-muted: #9BA7B2;
 
-  /* Editorial Accent (#E66B45) & Highlight (#D5A84F) */
-  --accent-coral: #E66B45;
-  --accent-coral-hover: #D45832;
-  --accent-coral-soft: #FCEEE9;
-  --accent-coral-ink: #8E3317;
-
+  /* Category & Editorial Highlight Tokens */
   --accent-gold: #D5A84F;
   --accent-gold-soft: #FBF4E2;
   --accent-gold-ink: #6D4F11;
 
-  /* Semantic Aliases for Category Tokens */
   --accent-amber: #D5A84F;
   --accent-amber-ink: #6D4F11;
   --accent-amber-soft: #FBF4E2;
 
   --accent-teal: #1D6E5C;
   --accent-teal-ink: #153D32;
-  --accent-teal-soft: #E7EDE7;
+  --accent-teal-soft: #E5EFEA;
 
-  --accent-terracotta: #E66B45;
-  --accent-terracotta-soft: #FCEEE9;
+  --accent-terracotta: #FF704A;
+  --accent-terracotta-soft: #FFEBE5;
 
   --accent-indigo: #394867;
   --accent-indigo-soft: #ECEFF5;
 
-  --border-subtle: #E4E1D8;
-  --border-strong: #CBC6B8;
+  --border-subtle: #DFDBD0;
+  --border-strong: #C4BEB0;
+  --border-dark: rgba(245, 242, 235, 0.14);
+  --border-dark-strong: rgba(245, 242, 235, 0.28);
 
-  --status-success-bg: #E7EDE7;
+  --status-success-bg: #E5EFE8;
   --status-success-fg: #153D32;
   --status-warning-bg: #FBF4E2;
   --status-warning-fg: #7A540E;
-  --status-danger-bg: #FCEEE9;
+  --status-danger-bg: #FFEBE5;
   --status-danger-fg: #9B2C1B;
-  --status-info-bg: #EBF1F5;
+  --status-info-bg: #E9F0F6;
   --status-info-fg: #1E4460;
 
   --radius-xs: 0.25rem;
@@ -62,6 +77,9 @@
 }
 
 @theme inline {
+  --color-midnight: var(--surface-midnight);
+  --color-slate-surface: var(--surface-slate);
+  --color-cloud: var(--surface-cloud);
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-secondary-surface: var(--bg-secondary);
@@ -78,6 +96,7 @@
   --color-ink-inverse: var(--text-inverse);
 
   --color-coral: var(--accent-coral);
+  --color-lime: var(--accent-lime);
   --color-gold: var(--accent-gold);
   --color-amber: var(--accent-amber);
   --color-teal: var(--accent-teal);
@@ -90,10 +109,11 @@
   --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-heading: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-sora), var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
-  background-color: var(--bg-canvas);
+  background-color: var(--surface-midnight);
   color: var(--text-primary);
   scroll-behavior: smooth;
 }
@@ -107,10 +127,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Editorial Display & Interface Typography Hierarchy */
 h1, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 h2, h3, h4, .font-heading {
@@ -118,8 +137,52 @@ h2, h3, h4, .font-heading {
   letter-spacing: -0.015em;
 }
 
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* 3D Spatial Depth Helpers */
+.perspective-stage {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.spatial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(245, 242, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 242, 235, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(16, 19, 23, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 19, 23, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes ambientDrift {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.2%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 24s ease-in-out infinite;
 }
 
 /* Crisp Architectural Scrollbars */
@@ -131,15 +194,17 @@ h2, h3, h4, .font-heading {
   scrollbar-width: none;
 }
 
-/* Accessible keyboard focus indicator */
 :focus-visible {
-  outline: 2px solid var(--brand-primary);
+  outline: 2px solid var(--accent-coral);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-ambient-drift {
+    animation: none !important;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

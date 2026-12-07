@@ -3,10 +3,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerEnv } from "@/config/env";
 import { AuthorizationError } from "@/server/modules/auth/rbac";
 import { AuthServiceError } from "@/server/modules/auth/service";
+import { BookingError } from "@/server/modules/bookings/service";
+import { ModerationError } from "@/server/modules/moderation/service";
 import { OrganiserError } from "@/server/modules/organiser/service";
+import { ReferralError } from "@/server/modules/growth/referrals";
+import { SocialGroupError } from "@/server/modules/growth/social-groups";
+import { PaymentError } from "@/server/modules/payments/gateway";
 import { LocationPreferenceError } from "@/server/modules/preferences/location";
 import { SavedItemError } from "@/server/modules/saved/service";
 import { UploadValidationError } from "@/server/modules/storage/local";
+import { logServerEvent } from "@/server/modules/observability/logger";
+import { VenueError } from "@/server/modules/venues/service";
 import { ZodError } from "zod";
 
 /**
@@ -78,6 +85,41 @@ export function handleApiError(error: unknown): NextResponse {
     );
   }
 
+  if (error instanceof BookingError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: error.statusCode },
+    );
+  }
+
+  if (error instanceof PaymentError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: error.statusCode },
+    );
+  }
+
+  if (error instanceof ReferralError || error instanceof SocialGroupError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: error.statusCode },
+    );
+  }
+
+  if (error instanceof VenueError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: error.statusCode },
+    );
+  }
+
+  if (error instanceof ModerationError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: error.statusCode },
+    );
+  }
+
   if (error instanceof OrganiserError) {
     return NextResponse.json(
       { error: error.message },
@@ -105,7 +147,7 @@ export function handleApiError(error: unknown): NextResponse {
     );
   }
 
-  console.error("Unhandled API error:", error);
+  logServerEvent("error", "api.unhandled_error", { error });
   return NextResponse.json(
     { error: "An unexpected server error occurred." },
     { status: 500 },

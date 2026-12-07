@@ -22,6 +22,34 @@
       "when": 1796325180442,
       "tag": "0002_curious_daredevil",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796490344338,
+      "tag": "0003_sad_masked_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796492209286,
+      "tag": "0004_flimsy_spot",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796495501880,
+      "tag": "0005_third_sphinx",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796557474075,
+      "tag": "0006_same_carmella_unuscione",
+      "breakpoints": true
     }
   ]
 }

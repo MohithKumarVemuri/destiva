@@ -74,20 +74,20 @@ describe("Sprint 1 Foundation", () => {
   it("seeds Vijayawada, expansion cities, taxonomy, and demo users idempotently", async () => {
     const { db } = testDb;
     const first = await seedDatabase(db, { includeDemoUsers: true });
-    assert.equal(first.citiesSeeded, 4);
-    assert.equal(first.localitiesSeeded, 10);
+    assert.equal(first.citiesSeeded, 5);
+    assert.equal(first.localitiesSeeded, 11);
     assert.equal(first.demoUsersSeeded, DEMO_ACCOUNTS.length);
 
     // Idempotent re-run
     await seedDatabase(db, { includeDemoUsers: true });
 
     const allCities = await getCitiesWithLocalities(db, true);
-    assert.equal(allCities.length, 4);
+    assert.equal(allCities.length, 5);
 
     const vijayawada = allCities.find((c) => c.slug === "vijayawada");
     assert.ok(vijayawada);
     assert.equal(vijayawada.isActive, true);
-    assert.equal(vijayawada.localities.length, 10);
+    assert.equal(vijayawada.localities.length, 11);
 
     const guntur = allCities.find((c) => c.slug === "guntur");
     assert.ok(guntur);

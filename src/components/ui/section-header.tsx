@@ -1,39 +1,76 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 interface SectionHeaderProps {
   id?: string;
+  indexLabel?: string;
   eyebrow?: string;
   title: string;
   subtitle?: string;
   actionLabel?: string;
   actionHref?: string;
+  tone?: "light" | "dark";
 }
 
 export function SectionHeader({
   id,
+  indexLabel,
   eyebrow,
   title,
   subtitle,
   actionLabel,
   actionHref,
+  tone = "light",
 }: SectionHeaderProps) {
+  const isDark = tone === "dark";
+
   return (
-    <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        {eyebrow ? (
-          <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-coral)]">
-            {eyebrow}
-          </p>
+    <div
+      className={`flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between ${
+        isDark
+          ? "border-[var(--border-dark)]"
+          : "border-[var(--border-subtle)]"
+      }`}
+    >
+      <div className="space-y-1.5">
+        {eyebrow || indexLabel ? (
+          <div className="flex items-center gap-2.5">
+            {indexLabel ? (
+              <span
+                className={`font-mono-tech rounded-sm px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] ${
+                  isDark
+                    ? "bg-[var(--accent-lime-soft)] text-[var(--accent-lime)]"
+                    : "bg-[var(--surface-midnight)] text-[var(--text-on-dark)]"
+                }`}
+              >
+                {indexLabel}
+              </span>
+            ) : null}
+            {eyebrow ? (
+              <p
+                className={`font-mono-tech text-[11px] font-semibold uppercase tracking-[0.12em] ${
+                  isDark ? "text-[var(--accent-coral)]" : "text-[var(--accent-coral-ink)]"
+                }`}
+              >
+                {eyebrow}
+              </p>
+            ) : null}
+          </div>
         ) : null}
         <h2
           id={id}
-          className="mt-0.5 font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"
+          className={`font-display text-2xl font-bold tracking-tight sm:text-3xl ${
+            isDark ? "text-[var(--text-on-dark)]" : "text-[var(--text-primary)]"
+          }`}
         >
           {title}
         </h2>
         {subtitle ? (
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          <p
+            className={`max-w-2xl text-sm ${
+              isDark ? "text-[var(--text-on-dark-muted)]" : "text-[var(--text-secondary)]"
+            }`}
+          >
             {subtitle}
           </p>
         ) : null}
@@ -42,10 +79,17 @@ export function SectionHeader({
       {actionLabel && actionHref ? (
         <Link
           href={actionHref}
-          className="inline-flex shrink-0 items-center gap-1.5 self-start text-xs font-semibold uppercase tracking-[0.06em] text-[var(--brand-primary)] transition-colors hover:text-[var(--accent-coral)] sm:self-auto"
+          className={`group inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-3.5 py-1.5 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.08em] transition-all sm:self-auto ${
+            isDark
+              ? "border-[var(--border-dark-strong)] bg-[var(--surface-slate)] text-[var(--text-on-dark)] hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+              : "border-[var(--border-strong)] bg-[var(--surface-paper)] text-[var(--text-primary)] hover:border-[var(--surface-midnight)] hover:bg-[var(--surface-midnight)] hover:text-[var(--text-on-dark)]"
+          }`}
         >
           <span>{actionLabel}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowUpRight
+            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            aria-hidden="true"
+          />
         </Link>
       ) : null}
     </div>

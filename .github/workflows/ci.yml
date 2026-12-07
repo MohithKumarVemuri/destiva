@@ -1,0 +1,53 @@
+name: DESTIVA CI Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      SESSION_SECRET: ci-test-session-secret-32-characters-minimum
+      ENABLE_DEMO_SEED: "true"
+      PAYMENT_GATEWAY_MODE: sandbox
+      PAYMENT_ALLOW_LIVE_MODE: "false"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Drizzle schema and migrations
+        run: npm run db:check
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run automated integration and unit tests
+        run: npm test
+
+      - name: Verify Next.js production build
+        run: |
+          NODE_ENV=production \
+          DATABASE_URL="postgresql://ci:ci@localhost:5432/ci" \
+          SESSION_SECRET="ci-build-session-secret-at-least-32-characters" \
+          ENABLE_DEMO_SEED="false" \
+          RAZORPAY_KEY_ID="rzp_test_ci_placeholder" \
+          RAZORPAY_KEY_SECRET="ci_test_secret_placeholder" \
+          RAZORPAY_WEBHOOK_SECRET="ci_webhook_secret_placeholder" \
+          npm run build

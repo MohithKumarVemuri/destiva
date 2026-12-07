@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase } from "@/db";
 import { cities, localities, profiles } from "@/db/schema";
+import { trackGrowthEvent } from "@/server/modules/growth/analytics";
 
 export const updateLocationSchema = z.object({
   citySlug: z.string().trim().min(1, "City is required").max(80),
@@ -83,6 +84,15 @@ export async function updateLocationPreference(
       })
       .where(eq(profiles.userId, userId));
   }
+
+  await trackGrowthEvent(db, {
+    eventName: "city_switched",
+    userId: userId ?? null,
+    citySlug: cityRow.slug,
+    entityType: "city",
+    entityId: cityRow.id,
+    metadata: { localitySlug: selectedLocality?.slug ?? null },
+  });
 
   return {
     city: { id: cityRow.id, name: cityRow.name, slug: cityRow.slug },

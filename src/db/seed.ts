@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { getServerEnv } from "@/config/env";
 import type { AppDatabase } from "@/db";
 import {
@@ -11,6 +11,7 @@ import {
   profiles,
   userRoles,
   users,
+  venueFacilities,
   venues,
   type AppRole,
   type AvailabilityMode,
@@ -30,12 +31,37 @@ const VIJAYAWADA_LOCALITIES = [
   { name: "Moghalrajpuram", slug: "moghalrajpuram", latitude: 16.5037, longitude: 80.6401, sortOrder: 3 },
   { name: "Patamata", slug: "patamata", latitude: 16.4945, longitude: 80.6656, sortOrder: 4 },
   { name: "Governorpet", slug: "governorpet", latitude: 16.5125, longitude: 80.6305, sortOrder: 5 },
-  { name: "Labbipet", slug: "labbipet", latitude: 16.5015, longitude: 80.6455, sortOrder: 6 },
-  { name: "Bhavanipuram", slug: "bhavanipuram", latitude: 16.5262, longitude: 80.6012, sortOrder: 7 },
-  { name: "Poranki", slug: "poranki", latitude: 16.4743, longitude: 80.7069, sortOrder: 8 },
-  { name: "Tadepalli", slug: "tadepalli", latitude: 16.4667, longitude: 80.6, sortOrder: 9 },
-  { name: "Auto Nagar", slug: "auto-nagar", latitude: 16.4922, longitude: 80.6778, sortOrder: 10 },
+  { name: "Kanuru", slug: "kanuru", latitude: 16.4893, longitude: 80.6928, sortOrder: 6 },
+  { name: "Labbipet", slug: "labbipet", latitude: 16.5015, longitude: 80.6455, sortOrder: 7 },
+  { name: "Bhavanipuram", slug: "bhavanipuram", latitude: 16.5262, longitude: 80.6012, sortOrder: 8 },
+  { name: "Poranki", slug: "poranki", latitude: 16.4743, longitude: 80.7069, sortOrder: 9 },
+  { name: "Tadepalli", slug: "tadepalli", latitude: 16.4667, longitude: 80.6, sortOrder: 10 },
+  { name: "Auto Nagar", slug: "auto-nagar", latitude: 16.4922, longitude: 80.6778, sortOrder: 11 },
 ] as const;
+
+const EXPANSION_CITY_LOCALITIES: Record<
+  string,
+  ReadonlyArray<{ name: string; slug: string; latitude: number; longitude: number; sortOrder: number }>
+> = {
+  guntur: [
+    { name: "Brodipet", slug: "brodipet", latitude: 16.3067, longitude: 80.4365, sortOrder: 1 },
+    { name: "Lakshmipuram", slug: "lakshmipuram", latitude: 16.3095, longitude: 80.4281, sortOrder: 2 },
+    { name: "Arundelpet", slug: "arundelpet", latitude: 16.3042, longitude: 80.4408, sortOrder: 3 },
+  ],
+  visakhapatnam: [
+    { name: "MVP Colony", slug: "mvp-colony", latitude: 17.7413, longitude: 83.3348, sortOrder: 1 },
+    { name: "RK Beach Road", slug: "rk-beach-road", latitude: 17.7142, longitude: 83.3237, sortOrder: 2 },
+    { name: "Madhurawada", slug: "madhurawada", latitude: 17.8235, longitude: 83.3489, sortOrder: 3 },
+    { name: "Dwaraka Nagar", slug: "dwaraka-nagar", latitude: 17.7289, longitude: 83.3082, sortOrder: 4 },
+  ],
+  hyderabad: [
+    { name: "Jubilee Hills", slug: "jubilee-hills", latitude: 17.4326, longitude: 78.4071, sortOrder: 1 },
+    { name: "Banjara Hills", slug: "banjara-hills", latitude: 17.4156, longitude: 78.4347, sortOrder: 2 },
+    { name: "Hitec City", slug: "hitec-city", latitude: 17.4435, longitude: 78.3772, sortOrder: 3 },
+    { name: "Gachibowli", slug: "gachibowli", latitude: 17.4401, longitude: 78.3489, sortOrder: 4 },
+    { name: "Kondapur", slug: "kondapur", latitude: 17.4622, longitude: 78.3568, sortOrder: 5 },
+  ],
+};
 
 interface SeedCategoryDef {
   name: string;
@@ -272,6 +298,15 @@ export async function seedDatabase(
       isDefault: false,
     },
     {
+      name: "Hyderabad",
+      state: "Telangana",
+      country: "India",
+      slug: "hyderabad",
+      timezone: "Asia/Kolkata",
+      isActive: false,
+      isDefault: false,
+    },
+    {
       name: "Tirupati",
       state: "Andhra Pradesh",
       country: "India",
@@ -313,6 +348,32 @@ export async function seedDatabase(
           target: [localities.cityId, localities.slug],
         });
       localitiesSeeded += 1;
+    }
+  }
+
+  for (const [citySlug, expansionLocs] of Object.entries(EXPANSION_CITY_LOCALITIES)) {
+    const [expCity] = await db
+      .select({ id: cities.id })
+      .from(cities)
+      .where(eq(cities.slug, citySlug))
+      .limit(1);
+    if (!expCity) continue;
+
+    for (const loc of expansionLocs) {
+      await db
+        .insert(localities)
+        .values({
+          cityId: expCity.id,
+          name: loc.name,
+          slug: loc.slug,
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          isActive: true,
+          sortOrder: loc.sortOrder,
+        })
+        .onConflictDoNothing({
+          target: [localities.cityId, localities.slug],
+        });
     }
   }
 
@@ -631,6 +692,74 @@ export async function seedDatabase(
             ),
           );
         const venueBySlug = new Map(venueRows.map((v) => [v.slug, v.id]));
+
+        // Seed idempotent sample facilities for demo venues (never overwrite user edits)
+        const turfVenueId = venueBySlug.get("demo-benz-circle-box-turf");
+        const smashVenueId = venueBySlug.get("demo-patamata-smash-hall");
+        if (turfVenueId) {
+          const existingTurfFacilities = await db
+            .select({ id: venueFacilities.id })
+            .from(venueFacilities)
+            .where(eq(venueFacilities.venueId, turfVenueId))
+            .limit(1);
+          if (existingTurfFacilities.length === 0) {
+            await db.insert(venueFacilities).values([
+              {
+                venueId: turfVenueId,
+                name: "Floodlit Box Turf Pitch A (Sample)",
+                sportOrActivity: "Box Cricket",
+                surfaceType: "FIFA-grade artificial turf",
+                description: "7v7 floodlit box cricket pitch with netting and boundary markings.",
+                slotDurationMinutes: 60,
+                pricePerSlotInr: 1200,
+                capacityPerSlot: 16,
+                openTime: "06:00",
+                closeTime: "23:00",
+                isActive: true,
+                isDemoContent: true,
+              },
+              {
+                venueId: turfVenueId,
+                name: "Floodlit Pickleball Court 1 (Sample)",
+                sportOrActivity: "Pickleball",
+                surfaceType: "Cushioned acrylic hard court",
+                description: "Regulation outdoor court with LED stadium lighting.",
+                slotDurationMinutes: 60,
+                pricePerSlotInr: 600,
+                capacityPerSlot: 4,
+                openTime: "06:00",
+                closeTime: "22:00",
+                isActive: true,
+                isDemoContent: true,
+              },
+            ]);
+          }
+        }
+        if (smashVenueId) {
+          const existingSmashFacilities = await db
+            .select({ id: venueFacilities.id })
+            .from(venueFacilities)
+            .where(eq(venueFacilities.venueId, smashVenueId))
+            .limit(1);
+          if (existingSmashFacilities.length === 0) {
+            await db.insert(venueFacilities).values([
+              {
+                venueId: smashVenueId,
+                name: "Indoor Synthetic Court 1 (Sample)",
+                sportOrActivity: "Badminton",
+                surfaceType: "Wooden sprung + Yonex synthetic mat",
+                description: "Glare-free indoor badminton court for singles and doubles play.",
+                slotDurationMinutes: 60,
+                pricePerSlotInr: 500,
+                capacityPerSlot: 4,
+                openTime: "06:00",
+                closeTime: "22:00",
+                isActive: true,
+                isDemoContent: true,
+              },
+            ]);
+          }
+        }
 
         const { saturdayOffset, sundayOffset } = upcomingWeekendOffset();
         const now = new Date();
@@ -1051,6 +1180,20 @@ export async function seedDatabase(
                 endAt: ev.endAt,
               })
               .where(eq(events.slug, ev.slug));
+
+            const [existingEv] = await db
+              .select({ id: events.id })
+              .from(events)
+              .where(eq(events.slug, ev.slug))
+              .limit(1);
+            if (existingEv) {
+              await db
+                .update(eventMedia)
+                .set({ storagePath: ev.posterUrl })
+                .where(
+                  sql`${eventMedia.eventId} = ${existingEv.id} AND ${eventMedia.storagePath} LIKE '%.svg'`,
+                );
+            }
           }
         }
       }

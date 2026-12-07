@@ -26,7 +26,7 @@ const querySchema = z.object({
     .optional()
     .transform((v) => v === "true" || v === "1"),
   sort: z
-    .enum(["recommended", "soonest", "nearest", "price_asc"])
+    .enum(["recommended", "popular", "soonest", "nearest", "price_asc"])
     .optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),

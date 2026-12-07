@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans, Sora } from "next/font/google";
+import {
+  Inter,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+  Sora,
+} from "next/font/google";
 import { Suspense, type ReactNode } from "react";
+import { MotionProvider } from "@/components/motion/motion-provider";
 import { AppShell, AppShellSkeleton } from "@/components/shell/app-shell";
 import { brandConfig } from "@/config/brand";
 import "./globals.css";
@@ -8,7 +14,7 @@ import "./globals.css";
 const sora = Sora({
   variable: "--font-sora",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -25,6 +31,13 @@ const inter = Inter({
   display: "swap",
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: `${brandConfig.name} — ${brandConfig.tagline}`,
@@ -38,7 +51,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: brandConfig.themeColor,
+  themeColor: "#101317",
   width: "device-width",
   initialScale: 1,
 };
@@ -52,12 +65,14 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${sora.variable} ${jakarta.variable} ${inter.variable} h-full antialiased`}
+      className={`${sora.variable} ${jakarta.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-        <Suspense fallback={<AppShellSkeleton>{children}</AppShellSkeleton>}>
-          <AppShell>{children}</AppShell>
-        </Suspense>
+        <MotionProvider>
+          <Suspense fallback={<AppShellSkeleton>{children}</AppShellSkeleton>}>
+            <AppShell>{children}</AppShell>
+          </Suspense>
+        </MotionProvider>
       </body>
     </html>
   );

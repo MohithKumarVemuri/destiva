@@ -11,13 +11,13 @@ import { getCurrentSession } from "@/server/modules/auth/session-cookies";
 import { resolveActiveLocationContext } from "@/server/modules/preferences/location-cookies";
 
 interface RegisterPageProps {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; ref?: string }>;
 }
 
 async function RegisterContent({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; ref?: string }>;
 }) {
   await connection();
   const params = await searchParams;
@@ -32,24 +32,27 @@ async function RegisterContent({
   const { selectedCity } = await resolveActiveLocationContext(db, null);
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
-      <div className="mb-6 border-b border-[var(--border-subtle)] pb-5">
-        <BrandLogo />
-        <h1 className="mt-4 font-display text-2xl font-bold text-[var(--text-primary)]">
+    <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] shadow-lg">
+      <div className="border-b border-[var(--border-dark)] bg-[#101317] p-6 text-[#F5F2EB] sm:px-8 sm:py-7">
+        <BrandLogo tone="light" />
+        <h1 className="mt-4 font-display text-2xl font-bold text-[#F5F2EB]">
           Join {brandConfig.name}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm text-[var(--text-on-dark-muted)]">
           {brandConfig.tagline} Create your account for{" "}
           {selectedCity?.name ?? "Vijayawada"}.
         </p>
       </div>
 
-      <RegisterForm
-        nextPath={params.next}
-        cityName={selectedCity?.name ?? "Vijayawada"}
-        citySlug={selectedCity?.slug ?? brandConfig.defaultCitySlug}
-        localities={selectedCity?.localities ?? []}
-      />
+      <div className="p-6 sm:p-8">
+        <RegisterForm
+          nextPath={params.next}
+          initialReferralCode={params.ref}
+          cityName={selectedCity?.name ?? "Vijayawada"}
+          citySlug={selectedCity?.slug ?? brandConfig.defaultCitySlug}
+          localities={selectedCity?.localities ?? []}
+        />
+      </div>
     </div>
   );
 }

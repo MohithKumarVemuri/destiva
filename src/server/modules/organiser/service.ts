@@ -1,14 +1,16 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase } from "@/db";
 import {
+  bookings,
   categories,
   cities,
   eventMedia,
   events,
   localities,
   organizers,
+  tickets,
   userRoles,
   type EventStatus,
   type EventType,
@@ -17,6 +19,11 @@ import {
   type VerificationStatus,
 } from "@/db/schema";
 import { recordAuditLog } from "@/server/modules/audit/service";
+import { trackGrowthEvent } from "@/server/modules/growth/analytics";
+import {
+  getOrganizerOwnerUserId,
+  notifyEventScheduleOrStatusChanged,
+} from "@/server/modules/notifications/service";
 
 export class OrganiserError extends Error {
   readonly statusCode: number;
@@ -138,6 +145,11 @@ export const eventWriteSchema = z
       .default("one_time"),
     startAt: z.string().datetime({ offset: true, message: "Invalid start date/time." }),
     endAt: z.string().datetime({ offset: true, message: "Invalid end date/time." }),
+    registrationCloseAt: z
+      .string()
+      .datetime({ offset: true, message: "Invalid registration closing date/time." })
+      .nullable()
+      .optional(),
     citySlug: z.string().trim().min(1),
     localitySlug: z
       .string()
@@ -253,6 +265,17 @@ export const eventWriteSchema = z
         path: ["endAt"],
         message: "End time must be after start time.",
       });
+    }
+
+    if (val.registrationCloseAt) {
+      const regClose = new Date(val.registrationCloseAt);
+      if (Number.isNaN(regClose.getTime()) || regClose > end) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["registrationCloseAt"],
+          message: "Registration closing deadline cannot be after the event ends.",
+        });
+      }
     }
 
     if (
@@ -470,6 +493,14 @@ export async function upsertOrganizerProfile(
       targetId: organizerId,
       metadata: { name: input.name, verificationStatus: "submitted" },
     });
+
+    await trackGrowthEvent(db, {
+      eventName: "organiser_onboarded",
+      userId,
+      citySlug: cityRow.slug,
+      entityType: "organizer",
+      entityId: organizerId,
+    });
   }
 
   const loaded = await getOrganizerForUser(db, userId);
@@ -477,6 +508,51 @@ export async function upsertOrganizerProfile(
     throw new OrganiserError("Failed to load organiser profile.", 500);
   }
   return loaded;
+}
+
+export interface ListingQualitySummary {
+  scorePercent: number;
+  readyForLaunch: boolean;
+  missingFields: string[];
+}
+
+/**
+ * Evaluates marketplace quality readiness for an experience listing.
+ * Never fabricates trust; measures tangible attendee safety and clarity fields.
+ */
+export function evaluateListingQuality(ev: {
+  posterUrl?: string | null;
+  cancellationPolicy?: string | null;
+  supportContact?: string | null;
+  localityId?: string | null;
+  localityName?: string | null;
+  address: string;
+  capacity: number | null;
+  capacityReliable: boolean;
+  priceMode: PriceMode;
+  availabilityMode: "instant" | "request_only" | "enquiry_only";
+}): ListingQualitySummary {
+  const checks: Array<{ label: string; ok: boolean }> = [
+    { label: "poster image", ok: Boolean(ev.posterUrl) },
+    { label: "cancellation policy", ok: Boolean(ev.cancellationPolicy?.trim()) },
+    { label: "support contact", ok: Boolean(ev.supportContact?.trim()) },
+    { label: "neighbourhood locality", ok: Boolean(ev.localityId || ev.localityName) },
+    { label: "full street address", ok: ev.address.trim().length >= 12 },
+    {
+      label: "verified capacity/availability",
+      ok:
+        ev.availabilityMode === "enquiry_only" ||
+        (ev.capacity !== null && ev.capacity > 0 && ev.capacityReliable),
+    },
+  ];
+  const passed = checks.filter((c) => c.ok).length;
+  const missingFields = checks.filter((c) => !c.ok).map((c) => c.label);
+  const scorePercent = Math.round((passed / checks.length) * 100);
+  return {
+    scorePercent,
+    readyForLaunch: missingFields.length === 0,
+    missingFields,
+  };
 }
 
 export interface OrganizerEventSummaryDto {
@@ -492,8 +568,12 @@ export interface OrganizerEventSummaryDto {
   categoryName: string;
   priceMode: PriceMode;
   priceAmountInr: number | null;
+  capacity: number | null;
+  registeredCount: number;
+  capacityReliable: boolean;
   posterUrl: string | null;
   isDemoContent: boolean;
+  quality: ListingQualitySummary;
   updatedAt: string;
 }
 
@@ -532,8 +612,23 @@ export async function getOrganizerEvents(
     categoryName: r.categoryName,
     priceMode: r.event.priceMode,
     priceAmountInr: r.event.priceAmountInr,
+    capacity: r.event.capacity,
+    registeredCount: r.event.registeredCount,
+    capacityReliable: r.event.capacityReliable,
     posterUrl: r.event.posterUrl,
     isDemoContent: r.event.isDemoContent,
+    quality: evaluateListingQuality({
+      posterUrl: r.event.posterUrl,
+      cancellationPolicy: r.event.cancellationPolicy,
+      supportContact: r.event.supportContact,
+      localityId: r.event.localityId,
+      localityName: r.localityName,
+      address: r.event.address,
+      capacity: r.event.capacity,
+      capacityReliable: r.event.capacityReliable,
+      priceMode: r.event.priceMode,
+      availabilityMode: r.event.availabilityMode,
+    }),
     updatedAt: r.event.updatedAt.toISOString(),
   }));
 }
@@ -551,6 +646,7 @@ export interface OrganizerEventEditableDto {
   status: EventStatus;
   startAt: string;
   endAt: string;
+  registrationCloseAt: string | null;
   citySlug: string;
   localitySlug: string | null;
   venueName: string;
@@ -613,6 +709,9 @@ export async function getOrganizerEventForEdit(
     status: row.event.status,
     startAt: row.event.startAt.toISOString(),
     endAt: row.event.endAt.toISOString(),
+    registrationCloseAt: row.event.registrationCloseAt
+      ? row.event.registrationCloseAt.toISOString()
+      : null,
     citySlug: row.citySlug,
     localitySlug: row.localitySlug,
     venueName: row.event.venueName,
@@ -729,6 +828,13 @@ export async function createOrganizerEvent(
 ): Promise<{ id: string; slug: string; status: EventStatus }> {
   const input = eventWriteSchema.parse(params.rawInput);
 
+  if (params.organizer.verificationStatus === "suspended" && !params.isAdmin) {
+    throw new OrganiserError(
+      "This organiser account is suspended and cannot create listings.",
+      403,
+    );
+  }
+
   if (
     input.targetStatus === "published" &&
     params.organizer.verificationStatus !== "verified" &&
@@ -737,6 +843,38 @@ export async function createOrganizerEvent(
     throw new OrganiserError(
       "Verified organiser status is required to publish directly. Save as draft or submit for review.",
       403,
+    );
+  }
+
+  // Duplicate listing guard for same organiser, normalized title, and overlapping 4-hour schedule window
+  const targetStartMs = new Date(input.startAt).getTime();
+  const normalizedTitle = input.title.trim().toLowerCase();
+  const existingOrgEvents = await db
+    .select({
+      id: events.id,
+      title: events.title,
+      startAt: events.startAt,
+      status: events.status,
+    })
+    .from(events)
+    .where(
+      and(
+        eq(events.organizerId, params.organizer.id),
+        ne(events.status, "cancelled"),
+        ne(events.status, "rejected"),
+        ne(events.status, "archived"),
+      ),
+    );
+
+  const duplicate = existingOrgEvents.find(
+    (ev) =>
+      ev.title.trim().toLowerCase() === normalizedTitle &&
+      Math.abs(ev.startAt.getTime() - targetStartMs) <= 4 * 3_600_000,
+  );
+  if (duplicate) {
+    throw new OrganiserError(
+      `Duplicate listing detected: "${duplicate.title}" is already scheduled in this time window.`,
+      409,
     );
   }
 
@@ -764,6 +902,9 @@ export async function createOrganizerEvent(
       status: input.targetStatus,
       startAt: new Date(input.startAt),
       endAt: new Date(input.endAt),
+      registrationCloseAt: input.registrationCloseAt
+        ? new Date(input.registrationCloseAt)
+        : null,
       timezone: "Asia/Kolkata",
       venueName: input.venueName,
       address: input.address,
@@ -876,6 +1017,9 @@ export async function updateOrganizerEvent(
       status: input.targetStatus,
       startAt: new Date(input.startAt),
       endAt: new Date(input.endAt),
+      registrationCloseAt: input.registrationCloseAt
+        ? new Date(input.registrationCloseAt)
+        : null,
       venueName: input.venueName,
       address: input.address,
       cityId: cityRow.id,
@@ -928,6 +1072,26 @@ export async function updateOrganizerEvent(
     targetId: existing.id,
     metadata: { status: input.targetStatus },
   });
+
+  const scheduleOrLocationChanged =
+    existing.startAt.getTime() !== new Date(input.startAt).getTime() ||
+    existing.endAt.getTime() !== new Date(input.endAt).getTime() ||
+    existing.venueName !== input.venueName ||
+    existing.address !== input.address;
+
+  if (scheduleOrLocationChanged) {
+    const ownerUserId =
+      (await getOrganizerOwnerUserId(db, existing.organizerId)) ??
+      params.actorUserId;
+    await notifyEventScheduleOrStatusChanged(db, {
+      eventId: existing.id,
+      eventTitle: input.title,
+      eventSlug: existing.slug,
+      organiserOwnerUserId: ownerUserId,
+      changeKind: "updated",
+      summaryMessage: `Schedule or venue updated to ${input.venueName}. Check updated event pass details.`,
+    });
+  }
 
   return { id: existing.id, slug: existing.slug, status: input.targetStatus };
 }
@@ -1026,5 +1190,222 @@ export async function transitionOrganizerEventStatus(
     metadata: { from: existing.status, to: input.status },
   });
 
+  if (input.status === "cancelled") {
+    const ownerUserId =
+      (await getOrganizerOwnerUserId(db, existing.organizerId)) ??
+      params.actorUserId;
+    await notifyEventScheduleOrStatusChanged(db, {
+      eventId: existing.id,
+      eventTitle: existing.title,
+      eventSlug: existing.slug,
+      organiserOwnerUserId: ownerUserId,
+      changeKind: "cancelled",
+      summaryMessage:
+        input.cancellationReason ??
+        "This experience has been cancelled by the organiser. Active digital passes are voided.",
+    });
+
+    await db
+      .update(bookings)
+      .set({
+        status: "cancelled",
+        cancelledAt: now,
+        cancellationReason:
+          input.cancellationReason ?? "Experience cancelled by organiser.",
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(bookings.eventId, existing.id),
+          inArray(bookings.status, ["confirmed", "pending"]),
+        ),
+      );
+
+    await db
+      .update(tickets)
+      .set({
+        status: "cancelled",
+        cancelledAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(tickets.eventId, existing.id),
+          eq(tickets.status, "issued"),
+        ),
+      );
+  }
+
   return { id: existing.id, status: input.status };
+}
+
+export interface OrganizerProfileCompletenessDto {
+  percent: number;
+  missingFields: string[];
+  hasAcceptedPolicy: boolean;
+}
+
+export function computeOrganizerProfileCompleteness(
+  organizer: OrganizerProfileDto,
+): OrganizerProfileCompletenessDto {
+  const checks: Array<{ ok: boolean; label: string }> = [
+    { ok: Boolean(organizer.contactName?.trim()), label: "Contact person" },
+    { ok: Boolean(organizer.contactEmail?.trim()), label: "Verification email" },
+    { ok: Boolean(organizer.contactPhone?.trim()), label: "Contact phone" },
+    { ok: Boolean(organizer.operatingArea?.trim()), label: "Operating neighbourhoods" },
+    {
+      ok: Boolean(organizer.description && organizer.description.trim().length >= 20),
+      label: "Organiser bio (20+ chars)",
+    },
+    { ok: Boolean(organizer.websiteUrl?.trim()), label: "Website or social link" },
+    { ok: Boolean(organizer.policyAcceptedAt), label: "Safety & transparency policy" },
+  ];
+
+  const completed = checks.filter((c) => c.ok).length;
+  return {
+    percent: Math.round((completed / checks.length) * 100),
+    missingFields: checks.filter((c) => !c.ok).map((c) => c.label),
+    hasAcceptedPolicy: Boolean(organizer.policyAcceptedAt),
+  };
+}
+
+export interface OrganizerCommandInsightsDto {
+  totalListings: number;
+  publishedCount: number;
+  draftCount: number;
+  pendingReviewCount: number;
+  totalRegistrations: number;
+  confirmedBookings: number;
+  realConfirmedBookings: number;
+  demoConfirmedBookings: number;
+  cancelledBookings: number;
+  checkedInCount: number;
+  attendanceRatePercent: number;
+  cancellationRatePercent: number;
+  settledRevenueInr: number;
+  revenueNote: string;
+  experiencePerformance: Array<{
+    eventId: string;
+    title: string;
+    slug: string;
+    status: EventStatus;
+    isDemoContent: boolean;
+    capacity: number | null;
+    registeredCount: number;
+    checkedInCount: number;
+    cancelledBookings: number;
+    attendanceRatePercent: number;
+  }>;
+}
+
+export async function getOrganizerCommandInsights(
+  db: AppDatabase,
+  organizerId: string,
+): Promise<OrganizerCommandInsightsDto> {
+  const orgEvents = await db
+    .select()
+    .from(events)
+    .where(eq(events.organizerId, organizerId))
+    .orderBy(desc(events.updatedAt));
+
+  if (orgEvents.length === 0) {
+    return {
+      totalListings: 0,
+      publishedCount: 0,
+      draftCount: 0,
+      pendingReviewCount: 0,
+      totalRegistrations: 0,
+      confirmedBookings: 0,
+      realConfirmedBookings: 0,
+      demoConfirmedBookings: 0,
+      cancelledBookings: 0,
+      checkedInCount: 0,
+      attendanceRatePercent: 0,
+      cancellationRatePercent: 0,
+      settledRevenueInr: 0,
+      revenueNote: "No listings or bookings yet.",
+      experiencePerformance: [],
+    };
+  }
+
+  const eventIds = orgEvents.map((e) => e.id);
+  const demoEventIds = new Set(
+    orgEvents.filter((e) => e.isDemoContent).map((e) => e.id),
+  );
+
+  const [orgBookings, orgTickets] = await Promise.all([
+    db.select().from(bookings).where(inArray(bookings.eventId, eventIds)),
+    db.select().from(tickets).where(inArray(tickets.eventId, eventIds)),
+  ]);
+
+  const confirmedBookings = orgBookings.filter((b) => b.status === "confirmed");
+  const cancelledBookings = orgBookings.filter((b) => b.status === "cancelled");
+  const realConfirmed = confirmedBookings.filter(
+    (b) => !demoEventIds.has(b.eventId),
+  ).length;
+  const demoConfirmed = confirmedBookings.length - realConfirmed;
+
+  const activeTickets = orgTickets.filter(
+    (t) => t.status === "issued" || t.status === "checked_in" || t.status === "expired",
+  );
+  const checkedInTickets = orgTickets.filter((t) => t.status === "checked_in");
+
+  const attendanceRatePercent =
+    activeTickets.length > 0
+      ? Math.round((checkedInTickets.length / activeTickets.length) * 100)
+      : 0;
+
+  const totalBookingAttempts = confirmedBookings.length + cancelledBookings.length;
+  const cancellationRatePercent =
+    totalBookingAttempts > 0
+      ? Math.round((cancelledBookings.length / totalBookingAttempts) * 100)
+      : 0;
+
+  // Revenue only counted where an actual settled payment record exists
+  const settledRevenueInr = confirmedBookings
+    .filter((b) => b.paymentStatus === "paid_demo")
+    .reduce((sum, b) => sum + b.totalAmountInr, 0);
+
+  const experiencePerformance = orgEvents.map((ev) => {
+    const evActiveTickets = activeTickets.filter((t) => t.eventId === ev.id);
+    const evCheckedIn = checkedInTickets.filter((t) => t.eventId === ev.id);
+    const evCancelled = cancelledBookings.filter((b) => b.eventId === ev.id).length;
+
+    return {
+      eventId: ev.id,
+      title: ev.title,
+      slug: ev.slug,
+      status: ev.status,
+      isDemoContent: ev.isDemoContent,
+      capacity: ev.capacity,
+      registeredCount: ev.registeredCount,
+      checkedInCount: evCheckedIn.length,
+      cancelledBookings: evCancelled,
+      attendanceRatePercent:
+        evActiveTickets.length > 0
+          ? Math.round((evCheckedIn.length / evActiveTickets.length) * 100)
+          : 0,
+    };
+  });
+
+  return {
+    totalListings: orgEvents.length,
+    publishedCount: orgEvents.filter((e) => e.status === "published" || e.status === "full").length,
+    draftCount: orgEvents.filter((e) => e.status === "draft").length,
+    pendingReviewCount: orgEvents.filter((e) => e.status === "pending_review").length,
+    totalRegistrations: activeTickets.length,
+    confirmedBookings: confirmedBookings.length,
+    realConfirmedBookings: realConfirmed,
+    demoConfirmedBookings: demoConfirmed,
+    cancelledBookings: cancelledBookings.length,
+    checkedInCount: checkedInTickets.length,
+    attendanceRatePercent,
+    cancellationRatePercent,
+    settledRevenueInr,
+    revenueNote:
+      settledRevenueInr > 0
+        ? "Calculated from settled payments only."
+        : "₹0 settled online revenue (events are free or settled at venue desk).",
+    experiencePerformance,
+  };
 }

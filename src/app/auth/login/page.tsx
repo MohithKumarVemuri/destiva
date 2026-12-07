@@ -51,32 +51,34 @@ async function LoginContent({
     : null;
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
-      <div className="mb-6 border-b border-[var(--border-subtle)] pb-5">
-        <BrandLogo />
-        <h1 className="mt-4 font-display text-2xl font-bold text-[var(--text-primary)]">
+    <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] shadow-lg">
+      <div className="border-b border-[var(--border-dark)] bg-[#101317] p-6 text-[#F5F2EB] sm:px-8 sm:py-7">
+        <BrandLogo tone="light" />
+        <h1 className="mt-4 font-display text-2xl font-bold text-[#F5F2EB]">
           Sign in to {brandConfig.name}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm text-[var(--text-on-dark-muted)]">
           Access saved experiences, upcoming registrations, and host workspaces.
         </p>
       </div>
 
-      <LoginForm
-        nextPath={params.next}
-        initialError={initialError}
-        supabaseAuthEnabled={supabaseAuthEnabled}
-        demoAccounts={
-          isDemoMode
-            ? DEMO_ACCOUNTS.map((a) => ({
-                email: a.email,
-                displayName: a.displayName,
-                roleLabel: a.roleLabel,
-              }))
-            : []
-        }
-        demoPassword={isDemoMode ? DEMO_ACCOUNT_PASSWORD : ""}
-      />
+      <div className="p-6 sm:p-8">
+        <LoginForm
+          nextPath={params.next}
+          initialError={initialError}
+          supabaseAuthEnabled={supabaseAuthEnabled}
+          demoAccounts={
+            isDemoMode
+              ? DEMO_ACCOUNTS.map((a) => ({
+                  email: a.email,
+                  displayName: a.displayName,
+                  roleLabel: a.roleLabel,
+                }))
+              : []
+          }
+          demoPassword={isDemoMode ? DEMO_ACCOUNT_PASSWORD : ""}
+        />
+      </div>
     </div>
   );
 }

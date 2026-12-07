@@ -93,6 +93,11 @@ export function OrganiserEventForm({
       ? toIstLocalInputValue(initialEvent.endAt)
       : defaultIstLocalValue(1, 20),
   );
+  const [registrationCloseLocal, setRegistrationCloseLocal] = useState(
+    initialEvent?.registrationCloseAt
+      ? toIstLocalInputValue(initialEvent.registrationCloseAt)
+      : "",
+  );
 
   const [citySlug, setCitySlug] = useState(
     initialEvent?.citySlug ?? defaultCitySlug,
@@ -208,6 +213,9 @@ export function OrganiserEventForm({
         eventType,
         startAt: istLocalToIso(startLocal),
         endAt: istLocalToIso(endLocal),
+        registrationCloseAt: registrationCloseLocal
+          ? istLocalToIso(registrationCloseLocal)
+          : null,
         citySlug,
         localitySlug: localitySlug || null,
         venueName,
@@ -493,6 +501,19 @@ export function OrganiserEventForm({
               onChange={(e) => setEndLocal(e.target.value)}
               className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-sm"
             />
+          </label>
+
+          <label className="block text-sm font-medium text-[var(--text-primary)] sm:col-span-2">
+            Registration closing deadline (optional, IST)
+            <input
+              type="datetime-local"
+              value={registrationCloseLocal}
+              onChange={(e) => setRegistrationCloseLocal(e.target.value)}
+              className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-sm"
+            />
+            <span className="mt-1 block text-xs font-normal text-[var(--text-muted)]">
+              Leave blank to allow registrations up until the event ends.
+            </span>
           </label>
 
           <label className="block text-sm font-medium text-[var(--text-primary)]">

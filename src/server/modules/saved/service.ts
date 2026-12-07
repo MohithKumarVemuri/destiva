@@ -11,6 +11,7 @@ import {
   savedItems,
 } from "@/db/schema";
 import { deriveEventAvailability } from "@/server/modules/discovery/availability";
+import { trackGrowthEvent } from "@/server/modules/growth/analytics";
 import type {
   PublicCategoryRef,
   PublicEventCardDto,
@@ -108,6 +109,13 @@ export async function toggleSavedEvent(
     userId: input.userId,
     itemType: "event",
     itemId: input.itemId,
+  });
+
+  await trackGrowthEvent(db, {
+    eventName: "event_saved",
+    userId: input.userId,
+    entityType: "event",
+    entityId: input.itemId,
   });
 
   return { saved: true, itemId: input.itemId };

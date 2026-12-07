@@ -7,6 +7,11 @@ import {
   ExploreFilters,
   type ExploreFilterValues,
 } from "@/components/events/explore-filters";
+import {
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/primitives";
 import { brandConfig } from "@/config/brand";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
@@ -38,7 +43,12 @@ interface ExploreSearchParams {
 }
 
 function parseDatePreset(val?: string): DatePreset | null {
-  if (val === "today" || val === "tomorrow" || val === "weekend" || val === "custom") {
+  if (
+    val === "today" ||
+    val === "tomorrow" ||
+    val === "weekend" ||
+    val === "custom"
+  ) {
     return val;
   }
   return null;
@@ -55,7 +65,12 @@ function parseSettingFilter(val?: string): IndoorOutdoorFilter {
 }
 
 function parseSortOption(val?: string): DiscoverySortOption {
-  if (val === "soonest" || val === "nearest" || val === "price_asc") {
+  if (
+    val === "popular" ||
+    val === "soonest" ||
+    val === "nearest" ||
+    val === "price_asc"
+  ) {
     return val;
   }
   return "recommended";
@@ -128,104 +143,134 @@ async function ExploreContent({
     : null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-coral)]">
-            City Marketplace
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-            Explore {selectedCity?.name ?? "Vijayawada"}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Filter local experiences, sports turfs, and workshops by
-            neighbourhood, schedule, pricing, and live availability.
-          </p>
-        </div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 self-start text-xs font-semibold uppercase tracking-[0.06em] text-[var(--brand-primary)] hover:text-[var(--accent-coral)] sm:self-auto"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Discover
-        </Link>
-      </div>
-
-      <ExploreFilters
-        categories={categories}
-        localities={selectedCity?.localities ?? []}
-        initialValues={initialValues}
-        basePath="/explore"
-      />
-
-      {sortOption === "nearest" && !nearestApplied ? (
-        <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--status-info-bg)] p-3.5 text-xs text-[var(--status-info-fg)]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>
-            Select a neighbourhood above to rank listings nearest to that area.
-            Distance ranking is never estimated without a selected locality or
-            coordinates.
-          </p>
-        </div>
-      ) : null}
-
-      {/* Result Count & Active Context */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-[var(--text-secondary)] sm:text-sm">
-          Showing{" "}
-          <span className="font-bold tabular-nums text-[var(--text-primary)]">
-            {total}
-          </span>{" "}
-          {total === 1 ? "experience" : "experiences"}
-          {activeLocalityName && sortOption !== "nearest"
-            ? ` in ${activeLocalityName}`
-            : ""}
-        </p>
-
-        {activeLocalityName ? (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 font-semibold text-[var(--brand-primary)]">
-              Neighbourhood: {activeLocalityName}
-            </span>
+    <div className="w-full">
+      {/* Compact Midnight Marketplace Header */}
+      <section className="spatial-grid-bg border-b border-[var(--border-dark)] bg-[#101317] py-10 text-[#F5F2EB]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono-tech rounded-full bg-[var(--accent-lime-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-lime)]">
+                City Marketplace
+              </span>
+              {activeLocalityName ? (
+                <span className="font-mono-tech rounded-full border border-[var(--border-dark-strong)] bg-[#202A32] px-2.5 py-0.5 text-[10px] font-semibold text-[#F5F2EB]">
+                  {activeLocalityName}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Explore {selectedCity?.name ?? "Vijayawada"}
+            </h1>
+            <p className="max-w-2xl text-sm text-[var(--text-on-dark-muted)]">
+              Filter local experiences, floodlit turfs, and workshops by
+              neighbourhood, schedule, pricing, and live availability.
+            </p>
           </div>
-        ) : null}
-      </div>
 
-      {/* Results Grid or List */}
-      {events.length > 0 ? (
-        viewMode === "list" ? (
-          <div className="space-y-4">
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} variant="list" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} variant="grid" />
-            ))}
-          </div>
-        )
-      ) : (
-        <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-10 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--bg-secondary)] text-[var(--brand-primary)]">
-            <Compass className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h2 className="mt-4 font-display text-lg font-bold text-[var(--text-primary)]">
-            No matching experiences found
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
-            Try widening your date window, clearing the neighbourhood filter, or
-            browsing all categories in {selectedCity?.name ?? "Vijayawada"}.
-          </p>
           <Link
-            href="/explore"
-            className="mt-5 inline-flex min-h-[40px] items-center rounded-md bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-inverse)] hover:bg-[var(--brand-primary-hover)]"
+            href="/"
+            className="font-mono-tech inline-flex items-center gap-1.5 self-start rounded-full border border-[var(--border-dark-strong)] bg-[#202A32] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F5F2EB] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)] sm:self-auto"
           >
-            Reset all filters
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Discover
           </Link>
         </div>
-      )}
+      </section>
+
+      {/* Cloud Editorial Results Workspace */}
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Reveal>
+          <ExploreFilters
+            key={JSON.stringify(initialValues)}
+            categories={categories}
+            localities={selectedCity?.localities ?? []}
+            initialValues={initialValues}
+            basePath="/explore"
+          />
+        </Reveal>
+
+        {sortOption === "nearest" && !nearestApplied ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--status-info-bg)] p-3.5 text-xs text-[var(--status-info-fg)]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>
+              Select a neighbourhood above to rank listings nearest to that
+              area. Distance ranking is never estimated without a selected
+              locality or coordinates.
+            </p>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-medium text-[var(--text-secondary)] sm:text-sm">
+            Showing{" "}
+            <span className="font-mono-tech font-bold tabular-nums text-[var(--text-primary)]">
+              {total}
+            </span>{" "}
+            {total === 1 ? "experience" : "experiences"}
+            {activeLocalityName && sortOption !== "nearest"
+              ? ` in ${activeLocalityName}`
+              : ""}
+          </p>
+
+          {activeLocalityName ? (
+            <span className="font-mono-tech rounded-full border border-[var(--border-subtle)] bg-[var(--surface-paper)] px-3 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+              Hub: {activeLocalityName}
+            </span>
+          ) : null}
+        </div>
+
+        {events.length > 0 ? (
+          viewMode === "list" ? (
+            <StaggerGrid className="space-y-4">
+              {events.map((event) => (
+                <StaggerItem key={event.id}>
+                  <EventCard event={event} variant="list" tone="light" />
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
+          ) : (
+            <StaggerGrid className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {events.map((event) => (
+                <StaggerItem key={event.id}>
+                  <EventCard event={event} variant="grid" tone="light" />
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
+          )
+        ) : (
+          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-paper)] p-12 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#101317] text-[var(--accent-lime)]">
+              <Compass className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 font-display text-lg font-bold text-[var(--text-primary)]">
+              {activeLocalityName
+                ? `No active experiences in ${activeLocalityName} right now`
+                : "No matching experiences found"}
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
+              {activeLocalityName
+                ? `Listings in ${activeLocalityName} appear as hosts publish sessions there. Browse nearby areas across ${selectedCity?.name ?? "Vijayawada"} or reset filters.`
+                : `Try widening your date window, clearing the neighbourhood filter, or browsing all categories in ${selectedCity?.name ?? "Vijayawada"}.`}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {activeLocalitySlug ? (
+                <Link
+                  href={`/explore?locality=${encodeURIComponent(activeLocalitySlug)}&sort=nearest`}
+                  className="inline-flex min-h-[42px] items-center rounded-full bg-[var(--accent-coral)] px-5 py-2 text-xs font-bold text-[#101317] hover:bg-[var(--accent-coral-hover)]"
+                >
+                  Browse nearby {activeLocalityName}
+                </Link>
+              ) : null}
+              <Link
+                href="/explore"
+                className="inline-flex min-h-[42px] items-center rounded-full bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+              >
+                Reset all filters
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -238,13 +283,13 @@ export default function ExplorePage({
   return (
     <Suspense
       fallback={
-        <div className="space-y-6">
-          <div className="h-36 animate-pulse rounded-xl bg-[var(--bg-muted)]" />
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-6 bg-[#101317] p-8">
+          <div className="mx-auto h-36 max-w-7xl animate-pulse rounded-2xl bg-[#202A32]" />
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-72 animate-pulse rounded-xl bg-[var(--bg-muted)]"
+                className="h-72 animate-pulse rounded-2xl bg-[#202A32]"
               />
             ))}
           </div>

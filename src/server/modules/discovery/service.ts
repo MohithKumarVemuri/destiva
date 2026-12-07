@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
+import { and, asc, eq, gte, ilike, inArray, lte, ne, or } from "drizzle-orm";
 import { getServerEnv } from "@/config/env";
 import type { AppDatabase } from "@/db";
 import {
@@ -75,7 +75,10 @@ export async function searchPublishedEvents(
   const now = options.now ?? new Date();
   const categoryMap = await buildCategoryMap(db);
 
-  const conditions = [inArray(events.status, [...PUBLIC_LISTING_STATUSES])];
+  const conditions = [
+    inArray(events.status, [...PUBLIC_LISTING_STATUSES]),
+    ne(organizers.verificationStatus, "suspended"),
+  ];
 
   if (!allowDemo) {
     conditions.push(eq(events.isDemoContent, false));
@@ -213,6 +216,7 @@ export async function searchPublishedEvents(
     dto: PublicEventCardDto;
     latitude: number | null;
     longitude: number | null;
+    registeredCount: number;
   };
 
   let mapped: EnrichedRow[] = rows.flatMap((row) => {
@@ -293,6 +297,7 @@ export async function searchPublishedEvents(
         dto,
         latitude: row.event.latitude,
         longitude: row.event.longitude,
+        registeredCount: row.event.registeredCount,
       },
     ];
   });
@@ -330,12 +335,24 @@ export async function searchPublishedEvents(
       }
       return a.dto.startAt.localeCompare(b.dto.startAt);
     });
+  } else if (sortMode === "popular") {
+    mapped = mapped.sort((a, b) => {
+      const score = (row: EnrichedRow) =>
+        row.registeredCount * 3 +
+        (row.dto.availability.canBook ? 2 : 0) +
+        (row.dto.organizer.isVerified ? 1 : 0);
+      const diff = score(b) - score(a);
+      if (diff !== 0) return diff;
+      return a.dto.startAt.localeCompare(b.dto.startAt);
+    });
   } else if (sortMode === "recommended") {
     mapped = mapped.sort((a, b) => {
       // Verified organisers & bookable listings ranked cleanly before full/unverified, then soonest
-      const score = (item: PublicEventCardDto) =>
-        (item.availability.canBook ? 2 : 0) + (item.organizer.isVerified ? 1 : 0);
-      const diff = score(b.dto) - score(a.dto);
+      const score = (row: EnrichedRow) =>
+        (row.dto.availability.canBook ? 2 : 0) +
+        (row.dto.organizer.isVerified ? 1 : 0) +
+        Math.min(2, Math.floor(row.registeredCount / 2));
+      const diff = score(b) - score(a);
       if (diff !== 0) return diff;
       return a.dto.startAt.localeCompare(b.dto.startAt);
     });
@@ -392,11 +409,36 @@ export async function getHomeFeedSections(
     .filter((e) => inRange(e.startAt, weekendRange))
     .slice(0, 6);
 
-  const nearYou = input.localitySlug
-    ? cityEvents
-        .filter((e) => e.localitySlug === input.localitySlug)
-        .slice(0, 6)
-    : [];
+  const { events: popularEvents } = await searchPublishedEvents(
+    db,
+    {
+      citySlug: input.citySlug,
+      sort: "popular",
+      limit: 6,
+    },
+    savedIds,
+    options,
+  );
+
+  let nearYou: PublicEventCardDto[] = [];
+  if (input.localitySlug) {
+    const { events: nearbySorted } = await searchPublishedEvents(
+      db,
+      {
+        citySlug: input.citySlug,
+        localitySlug: input.localitySlug,
+        sort: "nearest",
+        limit: 12,
+      },
+      savedIds,
+      options,
+    );
+    const exactFirst = [
+      ...nearbySorted.filter((e) => e.localitySlug === input.localitySlug),
+      ...nearbySorted.filter((e) => e.localitySlug !== input.localitySlug),
+    ];
+    nearYou = exactFirst.slice(0, 6);
+  }
 
   const sportsAndTurfs = cityEvents
     .filter((e) => e.category.slug === "sports")
@@ -425,15 +467,7 @@ export async function getHomeFeedSections(
     .filter((e) => e.priceMode === "free")
     .slice(0, 6);
 
-  const popular = [...cityEvents]
-    .sort((a, b) => {
-      const score = (item: PublicEventCardDto) =>
-        (item.availability.canBook ? 2 : 0) + (item.organizer.isVerified ? 1 : 0);
-      const diff = score(b) - score(a);
-      if (diff !== 0) return diff;
-      return a.startAt.localeCompare(b.startAt);
-    })
-    .slice(0, 6);
+  const popular = popularEvents;
 
   const localityCounts: Record<string, number> = {};
   for (const ev of cityEvents) {
@@ -468,6 +502,7 @@ export async function getEventBySlug(
   const conditions = [
     eq(events.slug, slug),
     inArray(events.status, [...PUBLIC_DETAIL_STATUSES]),
+    ne(organizers.verificationStatus, "suspended"),
   ];
   if (!allowDemo) {
     conditions.push(eq(events.isDemoContent, false));
@@ -644,4 +679,97 @@ export async function getRelatedEvents(
     .sort((a, b) => b.score - a.score);
 
   return scored.slice(0, limit).map((item) => item.event);
+}
+
+export interface SearchSuggestionResult {
+  events: Array<{
+    title: string;
+    slug: string;
+    venueName: string;
+    localityName: string | null;
+  }>;
+  categories: Array<{ name: string; slug: string }>;
+  localities: Array<{ name: string; slug: string }>;
+}
+
+/**
+ * Real-data search typeahead suggestions derived strictly from live published listings,
+ * active categories, and configured neighbourhoods in the target city.
+ */
+export async function getSearchSuggestions(
+  db: AppDatabase,
+  params: {
+    citySlug: string;
+    q: string;
+    allowDemoContent?: boolean;
+  },
+): Promise<SearchSuggestionResult> {
+  const queryText = params.q.trim();
+  const allowDemo = resolveAllowDemoContent(params.allowDemoContent);
+  if (queryText.length < 2) {
+    return { events: [], categories: [], localities: [] };
+  }
+
+  const pattern = `%${queryText}%`;
+  const [cityRow] = await db
+    .select({ id: cities.id })
+    .from(cities)
+    .where(and(eq(cities.slug, params.citySlug), eq(cities.isActive, true)))
+    .limit(1);
+
+  const eventConds = [
+    inArray(events.status, [...PUBLIC_LISTING_STATUSES]),
+    ne(organizers.verificationStatus, "suspended"),
+  ];
+  if (!allowDemo) eventConds.push(eq(events.isDemoContent, false));
+  if (cityRow) eventConds.push(eq(events.cityId, cityRow.id));
+
+  const searchOr = or(
+    ilike(events.title, pattern),
+    ilike(events.venueName, pattern),
+    ilike(events.summary, pattern),
+  );
+  if (searchOr) eventConds.push(searchOr);
+
+  const [evRows, catRows, locRows] = await Promise.all([
+    db
+      .select({
+        title: events.title,
+        slug: events.slug,
+        venueName: events.venueName,
+        localityName: localities.name,
+      })
+      .from(events)
+      .innerJoin(organizers, eq(events.organizerId, organizers.id))
+      .leftJoin(localities, eq(events.localityId, localities.id))
+      .where(and(...eventConds))
+      .orderBy(asc(events.startAt))
+      .limit(5),
+    db
+      .select({ name: categories.name, slug: categories.slug })
+      .from(categories)
+      .where(and(eq(categories.isActive, true), ilike(categories.name, pattern)))
+      .orderBy(asc(categories.sortOrder))
+      .limit(4),
+    cityRow
+      ? db
+          .select({ name: localities.name, slug: localities.slug })
+          .from(localities)
+          .where(
+            and(
+              eq(localities.cityId, cityRow.id),
+              eq(localities.isActive, true),
+              ilike(localities.name, pattern),
+            ),
+          )
+          .orderBy(asc(localities.sortOrder))
+          .limit(4)
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    events: evRows,
+    categories: catRows,
+    localities: locRows,
+  };
 }

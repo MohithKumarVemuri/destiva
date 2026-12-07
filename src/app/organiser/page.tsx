@@ -1,18 +1,24 @@
 import {
   BadgeCheck,
+  BarChart3,
   CalendarDays,
+  CheckCircle2,
   Clock,
   Edit3,
   ExternalLink,
   LayoutGrid,
   MapPin,
   Plus,
+  QrCode,
   Settings,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { NotificationCenter } from "@/components/notifications/notification-center";
 import { EventStatusActions } from "@/components/organiser/event-status-actions";
+import { OrganiserFinanceLedger } from "@/components/organiser/organiser-finance-ledger";
 import { getDb } from "@/db";
 import type { EventStatus } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
@@ -22,9 +28,12 @@ import {
   formatInrPrice,
 } from "@/server/modules/discovery/availability";
 import {
+  computeOrganizerProfileCompleteness,
+  getOrganizerCommandInsights,
   getOrganizerEvents,
   getOrganizerForUser,
 } from "@/server/modules/organiser/service";
+import { getOrganizerFinancialLedger } from "@/server/modules/payments/ledger";
 
 const STATUS_BADGES: Record<EventStatus, { label: string; classes: string }> = {
   draft: {
@@ -116,60 +125,175 @@ async function OrganiserContent({
   const isAdmin = user.roles.includes("admin");
   const canPublishDirectly =
     organizer.verificationStatus === "verified" || isAdmin;
-  const events = await getOrganizerEvents(db, organizer.id, statusFilter);
+
+  const [events, insights, financeLedger] = await Promise.all([
+    getOrganizerEvents(db, organizer.id, statusFilter),
+    getOrganizerCommandInsights(db, organizer.id),
+    getOrganizerFinancialLedger(db, organizer.id),
+  ]);
+
+  const completeness = computeOrganizerProfileCompleteness(organizer);
 
   return (
     <div className="space-y-6">
       {/* Header & Verification State */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-dark-strong)] bg-[#101317] p-5 text-[#F5F2EB] sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-sm bg-[var(--bg-secondary)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--brand-primary)]">
+            <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-lime-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-lime)]">
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              Organiser Workspace
+              Organiser Command Centre
             </span>
 
             {organizer.verificationStatus === "verified" ? (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-[var(--status-success-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-success-fg)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-success-fg)]">
                 <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Verified organiser
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-[var(--status-warning-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-warning-fg)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-warning-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-warning-fg)]">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 Verification: {organizer.verificationStatus.replace("_", " ")}
               </span>
             )}
+
+            {organizer.isDemoContent ? (
+              <span className="font-mono-tech rounded-full border border-[var(--accent-coral)]/40 bg-[var(--accent-coral)]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-coral)]">
+                Sample Organiser Account
+              </span>
+            ) : null}
           </div>
 
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-bold text-[#F5F2EB]">
             {organizer.name}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)]">
-            {organizer.operatingArea
-              ? `${organizer.operatingArea} · `
-              : ""}
-            {organizer.cityName ?? "Vijayawada"}
+          <p className="text-xs text-[var(--text-on-dark-muted)]">
+            {organizer.operatingArea ? `${organizer.operatingArea} · ` : ""}
+            {organizer.cityName ?? "Vijayawada"} · Profile completeness{" "}
+            <strong className="text-[#F5F2EB]">{completeness.percent}%</strong>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/organiser/onboarding"
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)]"
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[var(--border-dark-strong)] bg-[#202A32] px-4 py-2 text-xs font-semibold text-[#F5F2EB] hover:border-[var(--accent-lime)]"
           >
             <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-            Profile
+            Profile ({completeness.percent}%)
           </Link>
           <Link
             href="/organiser/events/new"
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-inverse)] hover:bg-[var(--brand-primary-hover)]"
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-full bg-[var(--accent-coral)] px-4 py-2 text-xs font-bold text-[#101317] hover:bg-[var(--accent-coral-hover)]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Create listing
           </Link>
         </div>
       </div>
+
+      {/* Trust & Profile Completeness Prompt */}
+      {completeness.percent < 100 || organizer.verificationStatus !== "verified" ? (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-4 sm:flex-row sm:items-center">
+          <div className="space-y-1 text-xs">
+            <p className="font-bold text-[var(--text-primary)]">
+              Trust &amp; Verification Readiness ({completeness.percent}%)
+            </p>
+            <p className="text-[var(--text-secondary)]">
+              {organizer.verificationStatus === "verified"
+                ? "Verified status active. Direct publishing is enabled."
+                : "Your profile is awaiting admin verification. You can save drafts and submit listings for moderation review."}
+              {completeness.missingFields.length > 0
+                ? ` Missing profile details: ${completeness.missingFields.join(", ")}.`
+                : ""}
+            </p>
+          </div>
+          <Link
+            href="/organiser/onboarding"
+            className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--surface-midnight)]"
+          >
+            Update details
+          </Link>
+        </div>
+      ) : null}
+
+      {/* Operational KPI & Analytics Summary */}
+      <section className="space-y-3" aria-label="Operational insights">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[var(--text-primary)]">
+            <BarChart3 className="h-4 w-4 text-[var(--accent-coral)]" aria-hidden="true" />
+            Operational Insights
+          </h2>
+          <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+            Real bookings: {insights.realConfirmedBookings} · Demo bookings:{" "}
+            {insights.demoConfirmedBookings}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-4">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Active Listings
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
+              {insights.publishedCount}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              {insights.draftCount} drafts · {insights.pendingReviewCount} pending
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-4">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Confirmed Passes
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
+              {insights.totalRegistrations}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              Across {insights.confirmedBookings} bookings
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-4">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Attendance Rate
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[#153D32]">
+              {insights.attendanceRatePercent}%
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              {insights.checkedInCount} checked in via QR/manual
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-4">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Cancellation Rate
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
+              {insights.cancellationRatePercent}%
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              {insights.cancelledBookings} cancelled bookings
+            </p>
+          </div>
+
+          <div className="col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-4 lg:col-span-1">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Settled Revenue
+            </p>
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
+              ₹{insights.settledRevenueInr}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              {insights.revenueNote}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <OrganiserFinanceLedger ledger={financeLedger} />
 
       {/* Status Filter Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3">
@@ -214,6 +338,9 @@ async function OrganiserContent({
               ev.status === "published" ||
               ev.status === "full" ||
               ev.status === "cancelled";
+            const perf = insights.experiencePerformance.find(
+              (p) => p.eventId === ev.id,
+            );
 
             return (
               <div
@@ -248,11 +375,25 @@ async function OrganiserContent({
                           Sample
                         </span>
                       ) : null}
+                      <span
+                        className={`rounded-sm px-2 py-0.5 text-[10px] font-semibold ${
+                          ev.quality.readyForLaunch
+                            ? "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]"
+                            : "bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]"
+                        }`}
+                        title={
+                          ev.quality.missingFields.length > 0
+                            ? `Recommended for launch: ${ev.quality.missingFields.join(", ")}`
+                            : "All recommended launch fields present"
+                        }
+                      >
+                        Quality {ev.quality.scorePercent}%
+                      </span>
                     </div>
 
-                    <h2 className="truncate font-heading text-base font-bold text-[var(--text-primary)]">
+                    <h3 className="truncate font-heading text-base font-bold text-[var(--text-primary)]">
                       {ev.title}
-                    </h2>
+                    </h3>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
                       <span className="inline-flex items-center gap-1">
@@ -264,11 +405,31 @@ async function OrganiserContent({
                         {ev.venueName}
                         {ev.localityName ? `, ${ev.localityName}` : ""}
                       </span>
+                      <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
+                        <Users className="h-3.5 w-3.5 text-[var(--accent-coral)]" />
+                        {ev.capacity !== null
+                          ? `${ev.registeredCount} / ${ev.capacity} registered`
+                          : `${ev.registeredCount} registered`}
+                      </span>
+                      {perf && perf.checkedInCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[#153D32]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {perf.checkedInCount} checked in ({perf.attendanceRatePercent}%)
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Link
+                    href={`/organiser/events/${ev.id}/checkin`}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#101317] px-3 py-1.5 text-xs font-bold text-[var(--accent-lime)] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                  >
+                    <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                    Start Check-in
+                  </Link>
+
                   <Link
                     href={`/organiser/events/${ev.id}/edit`}
                     className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
@@ -315,6 +476,13 @@ async function OrganiserContent({
           </Link>
         </div>
       )}
+
+      <NotificationCenter
+        audience="organiser"
+        tone="dark"
+        title="Booking & Capacity Notifications"
+        subtitle="Live alerts for confirmed bookings, cancellations, capacity milestones, and listing updates."
+      />
     </div>
   );
 }

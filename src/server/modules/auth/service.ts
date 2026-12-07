@@ -10,6 +10,8 @@ import {
   users,
 } from "@/db/schema";
 import { recordAuditLog } from "@/server/modules/audit/service";
+import { trackGrowthEvent } from "@/server/modules/growth/analytics";
+import { attributeReferralOnSignup } from "@/server/modules/growth/referrals";
 import { hashPassword, verifyPassword } from "./password";
 import {
   createSessionRecord,
@@ -31,6 +33,7 @@ export const registerInputSchema = z.object({
     .max(80, "Display name is too long"),
   citySlug: z.string().trim().optional(),
   localitySlug: z.string().trim().optional(),
+  referralCode: z.string().trim().max(40).optional(),
 });
 
 export const loginInputSchema = z.object({
@@ -132,6 +135,22 @@ export async function registerUser(
     targetId: createdUser.id,
     metadata: { citySlug: targetCitySlug },
   });
+
+  await trackGrowthEvent(db, {
+    eventName: "auth_registered",
+    userId: createdUser.id,
+    citySlug: targetCitySlug,
+    entityType: "user",
+    entityId: createdUser.id,
+  });
+
+  if (input.referralCode && input.referralCode.trim().length > 0) {
+    await attributeReferralOnSignup(db, {
+      newUserId: createdUser.id,
+      referralCode: input.referralCode,
+      citySlug: targetCitySlug,
+    });
+  }
 
   const session = await createSessionRecord(db, createdUser.id, userAgent);
   const loaded = await getSessionByRawToken(db, session.rawToken);

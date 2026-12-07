@@ -3,6 +3,8 @@ interface RateBucket {
   resetAt: number;
 }
 
+const MAX_IN_MEMORY_BUCKETS = 5_000;
+
 const globalForRateLimit = globalThis as typeof globalThis & {
   __destivaRateLimits?: Map<string, RateBucket>;
 };
@@ -14,6 +16,25 @@ function getBuckets(): Map<string, RateBucket> {
   return globalForRateLimit.__destivaRateLimits;
 }
 
+function pruneExpiredBuckets(buckets: Map<string, RateBucket>, now: number) {
+  if (buckets.size <= MAX_IN_MEMORY_BUCKETS) return;
+  for (const [key, bucket] of buckets.entries()) {
+    if (bucket.resetAt <= now) {
+      buckets.delete(key);
+    }
+  }
+  // If still overflowing with active buckets, evict oldest entries to cap RAM
+  if (buckets.size > MAX_IN_MEMORY_BUCKETS) {
+    const excess = buckets.size - MAX_IN_MEMORY_BUCKETS;
+    let removed = 0;
+    for (const key of buckets.keys()) {
+      buckets.delete(key);
+      removed += 1;
+      if (removed >= excess) break;
+    }
+  }
+}
+
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
@@ -22,6 +43,8 @@ export interface RateLimitResult {
 
 /**
  * Fixed-window server-side rate limiter for auth and sensitive API mutations.
+ * Prunes expired entries when memory cap is exceeded.
+ * Note: For multi-instance horizontal autoscaling, swap store with Redis/Upstash.
  */
 export function checkRateLimit(
   key: string,
@@ -30,6 +53,7 @@ export function checkRateLimit(
   now = Date.now(),
 ): RateLimitResult {
   const buckets = getBuckets();
+  pruneExpiredBuckets(buckets, now);
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {

@@ -1,6 +1,8 @@
 "use client";
 
 import { Check, ChevronDown, MapPin } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type {
@@ -63,136 +65,147 @@ export function LocationSelector({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] sm:text-[13px]"
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--border-dark-strong)] bg-[var(--surface-slate)]/90 px-3 py-1.5 text-xs font-medium text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-coral)] sm:text-[13px]"
       >
         <MapPin
           className="h-3.5 w-3.5 shrink-0 text-[var(--accent-coral)]"
           aria-hidden="true"
         />
-        <span className="max-w-[130px] truncate sm:max-w-[200px]">{label}</span>
+        <span className="max-w-[125px] truncate sm:max-w-[190px]">{label}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform ${
+          className={`h-3.5 w-3.5 shrink-0 text-[var(--text-on-dark-muted)] transition-transform ${
             open ? "rotate-180" : ""
           }`}
           aria-hidden="true"
         />
       </button>
 
-      {open ? (
-        <>
-          <button
-            type="button"
-            aria-label="Close location selector"
-            className="fixed inset-0 z-40 cursor-default bg-black/20"
-            onClick={() => setOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-label="Choose city and locality"
-            className="absolute left-0 top-11 z-50 w-[min(92vw,360px)] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 shadow-lg"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                Active City
-              </p>
-              {saving ? (
-                <span className="text-xs font-medium text-[var(--brand-primary)]">
-                  Updating…
-                </span>
-              ) : null}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {activeCities.map((city) => {
-                const isSelected = selectedCity?.id === city.id;
-                return (
-                  <button
-                    key={city.id}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => applyLocation(city.slug, null)}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      isSelected
-                        ? "bg-[var(--brand-primary)] text-[var(--text-inverse)]"
-                        : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
-                    }`}
-                  >
-                    {isSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
-                    {city.name}
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedCity && selectedCity.localities.length > 0 ? (
-              <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
-                <p className="mb-2 font-heading text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                  Neighbourhoods in {selectedCity.name}
+      <AnimatePresence>
+        {open ? (
+          <>
+            <motion.button
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              aria-label="Close location selector"
+              className="fixed inset-0 z-40 cursor-default bg-black/45 backdrop-blur-[2px]"
+              onClick={() => setOpen(false)}
+            />
+            <motion.div
+              role="dialog"
+              aria-label="Choose city and locality"
+              initial={{ opacity: 0, y: -8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed inset-x-4 top-[72px] z-50 w-auto max-h-[calc(100vh-96px)] overflow-y-auto rounded-2xl border border-[var(--border-dark-strong)] bg-[var(--surface-midnight)] p-4 text-[var(--text-on-dark)] shadow-2xl sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:left-0 sm:top-11 sm:w-[370px]"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-on-dark-muted)]">
+                  Active City
                 </p>
-                <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => applyLocation(selectedCity.slug, null)}
-                    className={`rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                      !selectedLocality
-                        ? "bg-[var(--bg-secondary)] font-semibold text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]"
-                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    All of {selectedCity.name}
-                  </button>
-                  {selectedCity.localities.map((loc) => {
-                    const isLocSelected = selectedLocality?.id === loc.id;
-                    return (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        disabled={saving}
-                        onClick={() => applyLocation(selectedCity.slug, loc.slug)}
-                        className={`truncate rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                          isLocSelected
-                            ? "bg-[var(--bg-secondary)] font-semibold text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]"
-                            : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        {loc.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                {saving ? (
+                  <span className="font-mono-tech text-[11px] font-medium text-[var(--accent-lime)]">
+                    Updating…
+                  </span>
+                ) : null}
               </div>
-            ) : null}
 
-            {upcomingCities.length > 0 ? (
-              <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
-                <p className="mb-1.5 font-heading text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                  Expanding Next
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {upcomingCities.map((city) => (
-                    <span
+              <div className="flex flex-wrap gap-2">
+                {activeCities.map((city) => {
+                  const isSelected = selectedCity?.id === city.id;
+                  return (
+                    <button
                       key={city.id}
-                      className="inline-flex items-center rounded-md border border-dashed border-[var(--border-strong)] px-2 py-0.5 text-[11px] text-[var(--text-muted)]"
+                      type="button"
+                      disabled={saving}
+                      onClick={() => applyLocation(city.slug, null)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        isSelected
+                          ? "bg-[var(--accent-lime)] text-[var(--surface-midnight)]"
+                          : "border border-[var(--border-dark)] bg-[var(--surface-slate)] text-[var(--text-on-dark)] hover:border-[var(--border-dark-strong)]"
+                      }`}
                     >
+                      {isSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
                       {city.name}
-                    </span>
-                  ))}
-                </div>
+                    </button>
+                  );
+                })}
               </div>
-            ) : null}
 
-            {error ? (
-              <p
-                role="alert"
-                className="mt-3 rounded-md bg-[var(--status-danger-bg)] px-2.5 py-1.5 text-xs text-[var(--status-danger-fg)]"
-              >
-                {error}
-              </p>
-            ) : null}
-          </div>
-        </>
-      ) : null}
+              {selectedCity && selectedCity.localities.length > 0 ? (
+                <div className="mt-4 border-t border-[var(--border-dark)] pt-3">
+                  <p className="mb-2 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-on-dark-muted)]">
+                    Neighbourhoods in {selectedCity.name}
+                  </p>
+                  <div className="grid max-h-52 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => applyLocation(selectedCity.slug, null)}
+                      className={`rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                        !selectedLocality
+                          ? "bg-[var(--accent-coral)] font-semibold text-[var(--surface-midnight)]"
+                          : "bg-[var(--surface-slate)] text-[var(--text-on-dark-muted)] hover:text-[var(--text-on-dark)]"
+                      }`}
+                    >
+                      All of {selectedCity.name}
+                    </button>
+                    {selectedCity.localities.map((loc) => {
+                      const isLocSelected = selectedLocality?.id === loc.id;
+                      return (
+                        <button
+                          key={loc.id}
+                          type="button"
+                          disabled={saving}
+                          onClick={() => applyLocation(selectedCity.slug, loc.slug)}
+                          className={`truncate rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                            isLocSelected
+                              ? "bg-[var(--accent-coral)] font-semibold text-[var(--surface-midnight)]"
+                              : "bg-[var(--surface-slate)] text-[var(--text-on-dark-muted)] hover:text-[var(--text-on-dark)]"
+                          }`}
+                        >
+                          {loc.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {upcomingCities.length > 0 ? (
+                <div className="mt-4 border-t border-[var(--border-dark)] pt-3">
+                  <p className="mb-1.5 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--text-on-dark-muted)]">
+                    Expanding Next
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {upcomingCities.map((city) => (
+                      <Link
+                        key={city.id}
+                        href={`/cities/${city.slug}`}
+                        onClick={() => setOpen(false)}
+                        className="inline-flex items-center rounded-full border border-dashed border-[var(--border-dark-strong)] px-2.5 py-0.5 text-[11px] text-[var(--text-on-dark-muted)] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--text-on-dark)]"
+                      >
+                        {city.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {error ? (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-lg bg-[var(--status-danger-bg)] px-2.5 py-1.5 text-xs text-[var(--status-danger-fg)]"
+                >
+                  {error}
+                </p>
+              ) : null}
+            </motion.div>
+          </>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

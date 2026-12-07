@@ -4,6 +4,7 @@ export const PROTECTED_PAGE_PREFIXES = [
   "/profile",
   "/saved",
   "/bookings",
+  "/checkout",
   "/organiser",
   "/venue",
   "/admin",
@@ -11,7 +12,20 @@ export const PROTECTED_PAGE_PREFIXES = [
 
 export const PROTECTED_API_PREFIXES = [
   "/api/saved",
+  "/api/bookings",
+  "/api/checkout",
+  "/api/payments",
+  "/api/refunds",
+  "/api/growth/referrals",
+  "/api/growth/preferences",
+  "/api/growth/plans",
+  "/api/profile",
+  "/api/notifications",
   "/api/organiser",
+  "/api/venue",
+  "/api/venues/reservations",
+  "/api/admin",
+  "/api/reports",
   "/api/uploads",
 ] as const;
 

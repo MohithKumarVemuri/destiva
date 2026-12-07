@@ -31,6 +31,7 @@ export type PriceFilter = "all" | "free" | "paid";
 export type IndoorOutdoorFilter = "all" | "indoor" | "outdoor";
 export type DiscoverySortOption =
   | "recommended"
+  | "popular"
   | "soonest"
   | "nearest"
   | "price_asc";

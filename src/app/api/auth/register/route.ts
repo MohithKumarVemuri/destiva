@@ -6,6 +6,8 @@ import { ensureSeeded } from "@/db/seed";
 import { getSafeNextPath, isSupabaseAuthEnabled } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordAuditLog } from "@/server/modules/audit/service";
+import { trackGrowthEvent } from "@/server/modules/growth/analytics";
+import { attributeReferralOnSignup } from "@/server/modules/growth/referrals";
 import { checkRateLimit } from "@/server/modules/auth/rate-limit";
 import {
   AuthServiceError,
@@ -125,6 +127,22 @@ export async function POST(request: NextRequest) {
           targetId: synced.user.userId,
           metadata: { citySlug: targetCitySlug },
         });
+
+        await trackGrowthEvent(db, {
+          eventName: "auth_registered",
+          userId: synced.user.userId,
+          citySlug: targetCitySlug,
+          entityType: "user",
+          entityId: synced.user.userId,
+        });
+
+        if (input.referralCode && input.referralCode.trim().length > 0) {
+          await attributeReferralOnSignup(db, {
+            newUserId: synced.user.userId,
+            referralCode: input.referralCode,
+            citySlug: targetCitySlug,
+          });
+        }
 
         return NextResponse.json(
           { user: synced.user, requiresEmailVerification: false },

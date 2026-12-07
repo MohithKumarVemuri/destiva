@@ -8,9 +8,9 @@ This document defines the canonical database architecture, migration workflow, b
 
 | Area | Current Implementation | Supabase Production Readiness |
 | --- | --- | --- |
-| ORM & Schema | Drizzle ORM (`src/db/schema.ts`, 13 tables) | Compatible; standard PostgreSQL DDL (`uuid`, `jsonb`, `timestamptz`, `CHECK`, `btree`) |
+| ORM & Schema | Drizzle ORM (`src/db/schema.ts`, 31 tables) | Compatible; standard PostgreSQL DDL (`uuid`, `jsonb`, `timestamptz`, `CHECK`, `btree`) |
 | Primary Key UUIDs | `gen_random_uuid()` (`defaultRandom()`) | Built-in PostgreSQL 13+ core function (supported natively on Supabase PG 15+) |
-| Migrations | Drizzle SQL files in `drizzle/0000..0002` | Compatible; zero PGlite-specific SQL or extensions |
+| Migrations | Drizzle SQL files in `drizzle/0000..0006` | Compatible; zero PGlite-specific SQL or extensions |
 | Local Dev DB | Embedded `@electric-sql/pglite` (`./data/pglite`) | Preserved automatically when `DATABASE_URL` is unset in dev/test |
 | DB Access Pattern | 100% async via `await getDb()` (`src/db/index.ts`) | Fully compatible with `postgres-js` & Supavisor pooling |
 | Connection Pooling | `postgres-js` configured in `src/db/index.ts` | Auto-disables prepared statements (`prepare: false`) on `:6543` pooler, enforces TLS (`ssl: "require"`), caps pool (`max: 5`) |
@@ -77,7 +77,7 @@ Expected result: `demoUsersSeeded: 0`, `demoEventsSeeded: 0`, while `citiesSeede
 ```powershell
 npm run db:verify
 ```
-Confirms all 13 `public` tables exist, reports index count, and warns if any `is_demo_account` or `is_demo_content` rows are present in a production database.
+Confirms all 31 `public` tables exist, reports index count, and warns if any `is_demo_account` or `is_demo_content` rows are present in a production database.
 
 ### Step 7 — Smoke-test key database operations
 With the application pointed at staging/production Supabase (or staging preview):
