@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { getServerEnv } from "@/config/env";
 import { getDb } from "@/db";
 import { isSupabaseAuthEnabled } from "@/lib/supabase/config";
@@ -10,30 +11,32 @@ import {
 } from "./session";
 import { syncAndLoadSupabaseSession } from "./supabase-sync";
 
-export async function getCurrentSession(): Promise<SessionContext | null> {
-  if (isSupabaseAuthEnabled()) {
-    const supabase = await createSupabaseServerClient();
-    if (!supabase) {
-      return null;
+export const getCurrentSession = cache(
+  async (): Promise<SessionContext | null> => {
+    if (isSupabaseAuthEnabled()) {
+      const supabase = await createSupabaseServerClient();
+      if (!supabase) {
+        return null;
+      }
+
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) {
+        return null;
+      }
+
+      const db = await getDb();
+      return syncAndLoadSupabaseSession(db, data.user);
     }
 
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) {
       return null;
     }
-
     const db = await getDb();
-    return syncAndLoadSupabaseSession(db, data.user);
-  }
-
-  const cookieStore = await cookies();
-  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!rawToken) {
-    return null;
-  }
-  const db = await getDb();
-  return getSessionByRawToken(db, rawToken);
-}
+    return getSessionByRawToken(db, rawToken);
+  },
+);
 
 export async function setSessionCookie(
   rawToken: string,

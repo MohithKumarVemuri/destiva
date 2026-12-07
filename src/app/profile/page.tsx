@@ -7,6 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountDangerZone } from "@/components/auth/account-danger-zone";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -23,6 +24,7 @@ import {
 } from "@/server/modules/growth/retention-loyalty";
 
 async function ProfileContent() {
+  await connection();
   const { user } = await requirePageRole(undefined, "/profile");
   const db = await getDb();
   await ensureSeeded(db);

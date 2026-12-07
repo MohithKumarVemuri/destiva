@@ -1215,7 +1215,31 @@ const globalForSeed = globalThis as typeof globalThis & {
 
 export async function ensureSeeded(db: AppDatabase): Promise<void> {
   if (!globalForSeed.__destivaSeedPromise) {
-    globalForSeed.__destivaSeedPromise = seedDatabase(db).then(() => undefined);
+    globalForSeed.__destivaSeedPromise = (async () => {
+      const env = getServerEnv();
+      // Production cold starts should not replay ~60 reference upserts when core taxonomy is already present.
+      if (!env.ENABLE_DEMO_SEED && env.NODE_ENV === "production") {
+        const [cityRow] = await db
+          .select({ id: cities.id })
+          .from(cities)
+          .where(eq(cities.slug, "vijayawada"))
+          .limit(1);
+        if (cityRow) {
+          const [catRow] = await db
+            .select({ id: categories.id })
+            .from(categories)
+            .where(eq(categories.slug, "other"))
+            .limit(1);
+          if (catRow) {
+            return;
+          }
+        }
+      }
+      await seedDatabase(db);
+    })().catch((error) => {
+      globalForSeed.__destivaSeedPromise = undefined;
+      throw error;
+    });
   }
   return globalForSeed.__destivaSeedPromise;
 }

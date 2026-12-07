@@ -38,6 +38,71 @@ function readOptionalMetadataString(
   return typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
 }
 
+async function loadSyncedSessionByUserId(
+  db: AppDatabase,
+  appUserId: string,
+  supabaseUserId: string,
+): Promise<{ emailVerified: boolean; session: SessionContext } | null> {
+  const [row] = await db
+    .select({
+      userId: users.id,
+      email: users.email,
+      isActive: users.isActive,
+      emailVerified: users.emailVerified,
+      isDemoAccount: users.isDemoAccount,
+      displayName: profiles.displayName,
+      avatarUrl: profiles.avatarUrl,
+      cityId: profiles.cityId,
+      localityId: profiles.localityId,
+      preferredLanguage: profiles.preferredLanguage,
+      citySlug: cities.slug,
+      cityName: cities.name,
+      localitySlug: localities.slug,
+      localityName: localities.name,
+    })
+    .from(users)
+    .innerJoin(profiles, eq(users.id, profiles.userId))
+    .leftJoin(cities, eq(profiles.cityId, cities.id))
+    .leftJoin(localities, eq(profiles.localityId, localities.id))
+    .where(and(eq(users.id, appUserId), eq(users.isActive, true)))
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  const activeRoles = await db
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(and(eq(userRoles.userId, row.userId), eq(userRoles.status, "active")));
+
+  const roles: AppRole[] =
+    activeRoles.length > 0 ? activeRoles.map((r) => r.role) : ["attendee"];
+
+  return {
+    emailVerified: row.emailVerified,
+    session: {
+      sessionId: `supabase:${supabaseUserId}`,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      user: {
+        userId: row.userId,
+        email: row.email,
+        displayName: row.displayName,
+        avatarUrl: row.avatarUrl,
+        cityId: row.cityId,
+        citySlug: row.citySlug,
+        cityName: row.cityName,
+        localityId: row.localityId,
+        localitySlug: row.localitySlug,
+        localityName: row.localityName,
+        preferredLanguage: row.preferredLanguage,
+        isDemoAccount: row.isDemoAccount,
+        roles,
+      },
+    },
+  };
+}
+
 /**
  * Ensures a Supabase-authenticated user has synchronized `users`, `profiles`,
  * and `user_roles` rows in PostgreSQL, then returns the canonical SessionContext.
@@ -49,6 +114,18 @@ export async function syncAndLoadSupabaseSession(
   const rawEmail = supabaseUser.email?.trim().toLowerCase();
   if (!rawEmail) {
     return null;
+  }
+
+  const isEmailConfirmed = Boolean(supabaseUser.email_confirmed_at);
+
+  // Fast read-only path for returning verified users to avoid blind writes on every SSR/API call.
+  const fastLoaded = await loadSyncedSessionByUserId(
+    db,
+    supabaseUser.id,
+    supabaseUser.id,
+  );
+  if (fastLoaded && (!isEmailConfirmed || fastLoaded.emailVerified)) {
+    return fastLoaded.session;
   }
 
   let [existingUser] = await db
@@ -81,7 +158,6 @@ export async function syncAndLoadSupabaseSession(
     return null;
   }
 
-  const isEmailConfirmed = Boolean(supabaseUser.email_confirmed_at);
   const displayName = deriveDisplayName(supabaseUser, rawEmail);
   const avatarUrl = readOptionalMetadataString(supabaseUser, "avatar_url");
   const citySlug =
@@ -201,58 +277,10 @@ export async function syncAndLoadSupabaseSession(
     return null;
   }
 
-  const [row] = await db
-    .select({
-      userId: users.id,
-      email: users.email,
-      isActive: users.isActive,
-      isDemoAccount: users.isDemoAccount,
-      displayName: profiles.displayName,
-      avatarUrl: profiles.avatarUrl,
-      cityId: profiles.cityId,
-      localityId: profiles.localityId,
-      preferredLanguage: profiles.preferredLanguage,
-      citySlug: cities.slug,
-      cityName: cities.name,
-      localitySlug: localities.slug,
-      localityName: localities.name,
-    })
-    .from(users)
-    .innerJoin(profiles, eq(users.id, profiles.userId))
-    .leftJoin(cities, eq(profiles.cityId, cities.id))
-    .leftJoin(localities, eq(profiles.localityId, localities.id))
-    .where(and(eq(users.id, appUserId), eq(users.isActive, true)))
-    .limit(1);
-
-  if (!row) {
-    return null;
-  }
-
-  const activeRoles = await db
-    .select({ role: userRoles.role })
-    .from(userRoles)
-    .where(and(eq(userRoles.userId, row.userId), eq(userRoles.status, "active")));
-
-  const roles: AppRole[] =
-    activeRoles.length > 0 ? activeRoles.map((r) => r.role) : ["attendee"];
-
-  return {
-    sessionId: `supabase:${supabaseUser.id}`,
-    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-    user: {
-      userId: row.userId,
-      email: row.email,
-      displayName: row.displayName,
-      avatarUrl: row.avatarUrl,
-      cityId: row.cityId,
-      citySlug: row.citySlug,
-      cityName: row.cityName,
-      localityId: row.localityId,
-      localitySlug: row.localitySlug,
-      localityName: row.localityName,
-      preferredLanguage: row.preferredLanguage,
-      isDemoAccount: row.isDemoAccount,
-      roles,
-    },
-  };
+  const loaded = await loadSyncedSessionByUserId(
+    db,
+    appUserId,
+    supabaseUser.id,
+  );
+  return loaded?.session ?? null;
 }
