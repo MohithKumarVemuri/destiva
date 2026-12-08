@@ -264,7 +264,7 @@ export function VijayawadaAtlas({
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-md border border-[var(--border-dark)] bg-[#1B222A] px-2.5 py-1 text-[11px] text-[var(--text-on-dark-muted)]">
               <MapPin className="h-3 w-3 text-[var(--accent-coral)]" />
-              {activeLoc.latitude?.toFixed(4)}° N, {activeLoc.longitude?.toFixed(4)}° E
+              {activeLoc.name} · {cityName}
             </span>
             <span className="font-mono-tech inline-flex items-center rounded-md border border-[var(--border-dark)] bg-[#1B222A] px-2.5 py-1 text-[11px] text-[var(--text-on-dark-muted)]">
               {activeCount > 0 ? "Live inventory" : "Onboarding local hosts"}

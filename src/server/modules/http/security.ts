@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerEnv } from "@/config/env";
+import { AdminUserError } from "@/server/modules/admin/users";
 import { AuthorizationError } from "@/server/modules/auth/rbac";
 import { AuthServiceError } from "@/server/modules/auth/service";
 import { BookingError } from "@/server/modules/bookings/service";
@@ -79,6 +80,13 @@ export function handleApiError(error: unknown): NextResponse {
   }
 
   if (error instanceof SavedItemError) {
+    return NextResponse.json(
+      { error: error.message },
+      { status: error.statusCode },
+    );
+  }
+
+  if (error instanceof AdminUserError) {
     return NextResponse.json(
       { error: error.message },
       { status: error.statusCode },

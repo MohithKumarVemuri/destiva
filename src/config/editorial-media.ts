@@ -19,7 +19,7 @@ export const EDITORIAL_VISUALS: Record<string, EditorialVisualAsset> = {
     src: "/images/hero-vijayawada-night.jpg",
     alt: "Twilight view of Prakasam Barrage illuminated across the Krishna River in Vijayawada",
     objectPosition: "center 45%",
-    eyebrow: "Prakasam Barrage · 16.5062° N",
+    eyebrow: "Prakasam Barrage · Krishna Riverfront",
     title: "Vijayawada After Dusk",
     caption: "Evening city lanes across Benz Circle, MG Road & Krishna Riverfront.",
   },

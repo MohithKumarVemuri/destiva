@@ -192,7 +192,7 @@ async function CityContent({ params }: CityPageProps) {
           title={`${city.name} Localities`}
           subtitle={
             city.isActive
-              ? "Explore mapped locality coordinates and filter marketplace listings per hub."
+              ? "Explore active Vijayawada neighbourhoods and filter marketplace listings per hub."
               : "Target corridors configured for upcoming organiser and venue supply onboarding."
           }
         />
@@ -205,10 +205,7 @@ async function CityContent({ params }: CityPageProps) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {city.localities.map((loc) => {
               const locEventCount = eventCountByLocality.get(loc.slug) ?? 0;
-              const coordLabel =
-                loc.latitude !== null && loc.longitude !== null
-                  ? `${loc.latitude.toFixed(3)}° N, ${loc.longitude.toFixed(3)}° E`
-                  : "Mapped hub";
+              const hubLabel = `${city.name} locality`;
 
               return city.isActive ? (
                 <Link
@@ -225,7 +222,7 @@ async function CityContent({ params }: CityPageProps) {
                         {loc.name}
                       </p>
                       <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
-                        {coordLabel} ·{" "}
+                        {hubLabel} ·{" "}
                         {locEventCount > 0
                           ? `${locEventCount} published`
                           : "Onboarding"}
@@ -248,7 +245,7 @@ async function CityContent({ params }: CityPageProps) {
                         {loc.name}
                       </p>
                       <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
-                        Expansion Queue · {coordLabel}
+                        Expansion Queue · {hubLabel}
                       </p>
                     </div>
                   </div>

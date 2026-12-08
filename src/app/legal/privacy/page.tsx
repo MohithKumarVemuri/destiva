@@ -32,16 +32,28 @@ export default function PrivacyPage() {
 
         <section className="space-y-2">
           <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
-            2. Strictly Necessary Cookies &amp; Session Storage
+            2. Role-Based Visibility: Hosts vs. Platform Admins
           </h2>
           <p>
-            We use HttpOnly, SameSite=Lax cookies strictly for authentication and location preferences: <code className="font-mono-tech text-xs">destiva_session</code> (or Supabase Auth session cookies), <code className="font-mono-tech text-xs">destiva_city</code>, and <code className="font-mono-tech text-xs">destiva_locality</code>. We do not embed third-party ad-tech trackers.
+            <strong>What Hosts / Organisers Can See:</strong> Only the minimum attendee information needed to verify entry for their own listed events—pass holder name, booking/ticket reference, seat index, and check-in status. Hosts cannot access unrelated user profiles, other hosts&apos; listings or revenues, or attendee email/password/card data.
+          </p>
+          <p>
+            <strong>What Platform Admins Can Access:</strong> Authorised operators can view user account statuses, verification submissions, moderation reports, booking/transaction/refund summaries, and immutable security audit logs. Passwords, session tokens, and full card/bank credentials are never exposed in dashboards.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
-            3. Opt-In Retention Communications
+            3. Bookings, Razorpay Checkout &amp; Necessary Cookies
+          </h2>
+          <p>
+            Paid checkouts run through Razorpay (currently Razorpay Test Mode during pilot validation). DESTIVA verifies payment signatures server-side and stores gateway order, payment, and refund references without storing card numbers. Strictly necessary HttpOnly, SameSite=Lax cookies (<code className="font-mono-tech text-xs">destiva_session</code> / Supabase Auth, <code className="font-mono-tech text-xs">destiva_city</code>, <code className="font-mono-tech text-xs">destiva_locality</code>) power sign-in and city selection without third-party ad-tech trackers.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
+            4. Opt-In Retention Communications
           </h2>
           <p>
             Weekly city digests, saved event alerts, and re-engagement nudges are strictly controlled by your switches on the{" "}
@@ -54,14 +66,14 @@ export default function PrivacyPage() {
 
         <section className="space-y-2">
           <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
-            4. Account Deactivation &amp; Grievance Redressal
+            5. Account Deactivation, Support &amp; Grievance Redressal
           </h2>
           <p>
             Users may deactivate and anonymise their profile directly from{" "}
             <Link href="/profile" className="font-semibold text-[var(--brand-primary)] underline underline-offset-4">
               Profile Settings
             </Link>{" "}
-            once active upcoming bookings or host obligations are settled, while immutable financial receipts and security audit trails are retained solely as required by accounting laws.
+            once active upcoming bookings or host obligations are settled, while immutable financial receipts and security audit trails are retained solely as required by accounting laws. Safety or listing complaints submitted via &ldquo;Report listing&rdquo; are logged in our moderation queue for operator review.
           </p>
           <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-primary)]">
             <strong>Support &amp; Grievance Officer Desk (Pre-Launch Configuration):</strong> Official registered office address and appointed Grievance Officer contact details (per Consumer Protection E-Commerce Rules &amp; DPDP Act 2023) must be published here before live commercial activation. Placeholder desk: <code className="font-mono-tech">support@destiva.in</code>.

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { EventCard } from "@/components/events/event-card";
 import { CinematicHero } from "@/components/home/cinematic-hero";
+import { CinematicIntro } from "@/components/home/cinematic-intro";
 import { VijayawadaAtlas } from "@/components/home/vijayawada-atlas";
 import {
   Reveal,
@@ -107,6 +108,8 @@ async function DiscoverContent() {
   return (
     <div className="w-full">
       {/* ACT 1 — Cinematic Midnight Hero */}
+      <CinematicIntro cityName={activeCityName} />
+
       <CinematicHero
         cityName={activeCityName}
         localityName={selectedLocality?.name ?? null}
