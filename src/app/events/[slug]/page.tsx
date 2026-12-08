@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -98,11 +99,14 @@ async function EventDetailContent({
     notFound();
   }
 
-  if (session?.user.userId) {
+  if (!event.isDemoContent) {
+    const reqHeaders = await headers();
+    const referer = reqHeaders.get("referer") ?? "";
     await recordEventView(db, {
-      userId: session.user.userId,
+      userId: session?.user.userId ?? null,
       eventId: event.id,
       citySlug: event.citySlug,
+      fromSearch: referer.includes("/explore"),
     }).catch(() => {});
   }
 

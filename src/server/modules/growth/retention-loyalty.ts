@@ -57,31 +57,41 @@ export interface RetentionDashboardDto {
 
 export async function recordEventView(
   db: AppDatabase,
-  params: { userId: string; eventId: string; citySlug?: string | null },
+  params: {
+    userId?: string | null;
+    eventId: string;
+    citySlug?: string | null;
+    fromSearch?: boolean;
+  },
 ): Promise<void> {
   const now = new Date();
-  await db
-    .insert(recentlyViewedEvents)
-    .values({
-      userId: params.userId,
-      eventId: params.eventId,
-      viewCount: 1,
-      lastViewedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: [recentlyViewedEvents.userId, recentlyViewedEvents.eventId],
-      set: {
-        viewCount: sql`${recentlyViewedEvents.viewCount} + 1`,
+  if (params.userId) {
+    await db
+      .insert(recentlyViewedEvents)
+      .values({
+        userId: params.userId,
+        eventId: params.eventId,
+        viewCount: 1,
         lastViewedAt: now,
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: [recentlyViewedEvents.userId, recentlyViewedEvents.eventId],
+        set: {
+          viewCount: sql`${recentlyViewedEvents.viewCount} + 1`,
+          lastViewedAt: now,
+        },
+      });
+  }
 
   await trackGrowthEvent(db, {
     eventName: "event_viewed",
-    userId: params.userId,
+    userId: params.userId ?? null,
     citySlug: params.citySlug ?? null,
     entityType: "event",
     entityId: params.eventId,
+    metadata: {
+      fromSearch: Boolean(params.fromSearch),
+    },
   });
 }
 

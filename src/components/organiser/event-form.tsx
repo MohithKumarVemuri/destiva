@@ -158,6 +158,9 @@ export function OrganiserEventForm({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mediaRightsConfirmed, setMediaRightsConfirmed] = useState(
+    Boolean(initialEvent?.status && initialEvent.status !== "draft"),
+  );
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
@@ -200,6 +203,12 @@ export function OrganiserEventForm({
     targetStatus: "draft" | "pending_review" | "published",
   ) {
     if (saving) return;
+    if (targetStatus !== "draft" && !mediaRightsConfirmed) {
+      setError(
+        "Confirm photo/content permission and cancellation policy compliance before submitting or publishing.",
+      );
+      return;
+    }
     setSaving(true);
     setError(null);
 
@@ -743,45 +752,59 @@ export function OrganiserEventForm({
       </section>
 
       {/* 5. Save / Submit / Publish Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5">
-        <p className="text-xs text-[var(--text-secondary)]">
-          {canPublishDirectly
-            ? "Your organiser profile is verified — you can save a draft, submit for review, or publish directly."
-            : "Your organiser profile is awaiting verification. You can save drafts or submit listings for review."}
-        </p>
+      <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5">
+        <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
+          <input
+            type="checkbox"
+            checked={mediaRightsConfirmed}
+            onChange={(e) => setMediaRightsConfirmed(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--brand-primary)]"
+          />
+          <span>
+            <strong>Content &amp; media permission:</strong> I confirm I hold rights or written venue/host permission for the poster and event details above, prices and capacity are accurate, and attendees will receive the stated cancellation policy.
+          </span>
+        </label>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => submitWithStatus("draft")}
-            className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] disabled:opacity-60"
-          >
-            Save as draft
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+          <p className="text-xs text-[var(--text-secondary)]">
+            {canPublishDirectly
+              ? "Your organiser profile is verified — you can save a draft, submit for review, or publish directly."
+              : "Your organiser profile is awaiting verification. You can save drafts or submit listings for review."}
+          </p>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => submitWithStatus("pending_review")}
-            className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--brand-primary)] hover:opacity-90 disabled:opacity-60"
-          >
-            Submit for review
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => submitWithStatus("draft")}
+              className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] disabled:opacity-60"
+            >
+              Save as draft
+            </button>
 
-          <button
-            type="button"
-            disabled={saving || !canPublishDirectly}
-            title={
-              canPublishDirectly
-                ? "Publish to discovery feed"
-                : "Verified organiser status required to publish directly"
-            }
-            onClick={() => submitWithStatus("published")}
-            className="inline-flex min-h-[40px] items-center rounded-md bg-[var(--brand-primary)] px-5 py-2 text-xs font-semibold text-[var(--text-inverse)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {saving ? "Saving..." : "Publish now"}
-          </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => submitWithStatus("pending_review")}
+              className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--brand-primary)] hover:opacity-90 disabled:opacity-60"
+            >
+              Submit for review
+            </button>
+
+            <button
+              type="button"
+              disabled={saving || !canPublishDirectly}
+              title={
+                canPublishDirectly
+                  ? "Publish to discovery feed"
+                  : "Verified organiser status required to publish directly"
+              }
+              onClick={() => submitWithStatus("published")}
+              className="inline-flex min-h-[40px] items-center rounded-md bg-[var(--brand-primary)] px-5 py-2 text-xs font-semibold text-[var(--text-inverse)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {saving ? "Saving..." : "Publish now"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

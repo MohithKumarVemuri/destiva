@@ -6,7 +6,7 @@ export function AdminGrowthAnalytics({
 }: {
   analytics: GrowthAnalyticsDashboardDto;
 }) {
-  const { pilotSnapshot, summary, cityMetrics, eventCatalog } = analytics;
+  const { pilotSnapshot, pilotFunnel, summary, cityMetrics, eventCatalog } = analytics;
 
   return (
     <section
@@ -118,6 +118,86 @@ export function AdminGrowthAnalytics({
           <p className="text-[11px] text-[var(--text-secondary)]">
             {summary.groupPlansTotal} group plans · {summary.experienceSharesCount} shares
           </p>
+        </div>
+      </div>
+
+      {/* Pilot Funnel & Marketplace Operations KPIs (Non-Demo Real Database Records) */}
+      <div className="space-y-2">
+        <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          Vijayawada Pilot Funnel &amp; Operational Health (Real Records)
+        </h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-3.5">
+            <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+              Organiser Verification
+            </p>
+            <p className="mt-1 font-display text-lg font-bold tabular-nums">
+              {pilotFunnel.organiserOnboardingCompletionPercent}%
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {pilotFunnel.activeVerifiedOrganisers}/{pilotFunnel.organisersTotal} verified
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-3.5">
+            <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+              Listing Supply
+            </p>
+            <p className="mt-1 font-display text-lg font-bold tabular-nums">
+              {pilotFunnel.publishedExperiences} live
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {pilotFunnel.pendingReviewExperiences} review · {pilotFunnel.draftExperiences} draft
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-3.5">
+            <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+              Views &amp; Search Funnel
+            </p>
+            <p className="mt-1 font-display text-lg font-bold tabular-nums">
+              {pilotFunnel.listingViewsCount} views
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {pilotFunnel.searchToDetailRatePercent}% from {pilotFunnel.searchImpressionsCount} searches
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-3.5">
+            <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+              Booking Conversion
+            </p>
+            <p className="mt-1 font-display text-lg font-bold tabular-nums">
+              {pilotFunnel.detailToBookingRatePercent}% detail→book
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {pilotFunnel.bookingCompletionRatePercent}% complete ({pilotFunnel.bookingsConfirmedCount}/{pilotFunnel.bookingsAttemptedCount})
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-3.5">
+            <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+              Payments &amp; Refunds
+            </p>
+            <p className="mt-1 font-display text-lg font-bold tabular-nums">
+              {pilotFunnel.paymentSuccessRatePercent}% paid
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {pilotFunnel.paymentsFailedCount} failed · {pilotFunnel.refundRatePercent}% refunded (₹{pilotFunnel.refundedAmountInr})
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-3.5">
+            <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+              Attendance &amp; Reports
+            </p>
+            <p className="mt-1 font-display text-lg font-bold tabular-nums">
+              {pilotFunnel.attendanceRatePercent}% check-in
+            </p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {pilotFunnel.ticketsCheckedInCount}/{pilotFunnel.ticketsValidOrAttendedCount} passes · {pilotFunnel.supportReportsOpen} open reports
+            </p>
+          </div>
         </div>
       </div>
 

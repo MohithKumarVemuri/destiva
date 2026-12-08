@@ -24,6 +24,7 @@ import type {
   PriceFilter,
 } from "@/server/modules/discovery/types";
 import { resolveActiveLocationContext } from "@/server/modules/preferences/location-cookies";
+import { recordAuditLog } from "@/server/modules/audit/service";
 import { getSavedEventIdsForUser } from "@/server/modules/saved/service";
 import { getActiveCategoryTree } from "@/server/modules/taxonomy/service";
 
@@ -141,6 +142,19 @@ async function ExploreContent({
     ? selectedCity?.localities.find((l) => l.slug === activeLocalitySlug)?.name ??
       activeLocalitySlug
     : null;
+
+  await recordAuditLog(db, {
+    actorUserId: session?.user.userId ?? null,
+    action: "discovery.search",
+    targetType: "city",
+    metadata: {
+      citySlug: selectedCity?.slug ?? brandConfig.defaultCitySlug,
+      q: params.q?.trim() || null,
+      category: params.category || null,
+      locality: activeLocalitySlug || null,
+      resultCount: total,
+    },
+  }).catch(() => {});
 
   const hasActiveFilters = Boolean(
     params.q?.trim() ||
