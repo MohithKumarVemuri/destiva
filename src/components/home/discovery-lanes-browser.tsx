@@ -211,7 +211,7 @@ export function DiscoveryLanesBrowser({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 select-none [scrollbar-width:thin]"
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {lanes.map((lane) => {
             const visual = EDITORIAL_VISUALS[lane.visualKey] ?? EDITORIAL_VISUALS.hero;

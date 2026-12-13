@@ -166,8 +166,13 @@ export function VijayawadaAtlas({
             const count = localityCounts[loc.slug] ?? 0;
             const labelOffsetClass =
               LABEL_OFFSETS[loc.slug] ?? "left-1/2 top-6 -translate-x-1/2";
-            const showMobileLabel =
-              isSelected || loc.slug === "bhavanipuram" || loc.slug === "poranki";
+            const showAnchorLabel =
+              isSelected ||
+              loc.slug === "bhavanipuram" ||
+              loc.slug === "benz-circle" ||
+              loc.slug === "poranki" ||
+              loc.slug === "tadepalli" ||
+              loc.slug === "gunadala";
 
             return (
               <button
@@ -176,7 +181,7 @@ export function VijayawadaAtlas({
                 onClick={() => setSelectedSlug(loc.slug)}
                 style={{ left: `${x}%`, top: `${y}%` }}
                 className={`group absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 items-center justify-center focus:outline-none ${
-                  isSelected ? "z-30" : "z-10 hover:z-20"
+                  isSelected ? "z-30" : "z-10 hover:z-30 focus-visible:z-30"
                 }`}
                 aria-label={`${loc.name}${count > 0 ? ` (${count} listings)` : ""}`}
                 aria-pressed={isSelected}
@@ -201,11 +206,11 @@ export function VijayawadaAtlas({
                 </span>
                 <span
                   className={`font-mono-tech pointer-events-none absolute whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${labelOffsetClass} ${
-                    showMobileLabel ? "block" : "hidden sm:block"
-                  } ${
                     isSelected
-                      ? "bg-[var(--accent-lime)] text-[#101317] shadow-md"
-                      : "bg-[#101317]/92 text-[#F5F2EB]/90 group-hover:text-[var(--accent-coral)]"
+                      ? "block bg-[var(--accent-lime)] text-[#101317] shadow-md"
+                      : showAnchorLabel
+                        ? "hidden bg-[#101317]/92 text-[#F5F2EB]/90 group-hover:block group-hover:text-[var(--accent-coral)] sm:block"
+                        : "hidden bg-[#101317]/95 text-[#F5F2EB] shadow-md group-hover:block group-focus-visible:block"
                   }`}
                 >
                   {loc.name}

@@ -194,7 +194,6 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
                   onEnded={dismissIntro}
                   className="h-full w-full object-cover opacity-55"
                 >
-                  <source src="/videos/destiva-intro.webm" type="video/webm" />
                   <source src="/videos/destiva-intro.mp4" type="video/mp4" />
                 </video>
               ) : null}

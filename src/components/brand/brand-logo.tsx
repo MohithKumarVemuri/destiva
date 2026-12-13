@@ -21,39 +21,40 @@ export function BrandLogo({
     >
       <span
         aria-hidden="true"
-        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-transform duration-300 group-hover:scale-105 ${
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-105 ${
           isLight
-            ? "border-[rgba(245,242,235,0.2)] bg-[#202A32]"
-            : "border-[#101317]/15 bg-[#101317]"
+            ? "border-[rgba(245,243,238,0.18)] bg-[#14171C] shadow-inner shadow-black/40"
+            : "border-[#101114]/15 bg-[#101114]"
         }`}
       >
         <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          viewBox="0 0 28 28"
           fill="none"
           aria-hidden="true"
         >
+          {/* Architectural D Portal */}
           <path
-            d="M5 5.5H11.5C15.6421 5.5 19 8.41015 19 12C19 15.5899 15.6421 18.5 11.5 18.5H5V5.5Z"
-            stroke="#F5F2EB"
-            strokeWidth="2.1"
+            d="M6.5 6H13.5C18.1944 6 22 9.58172 22 14C22 18.4183 18.1944 22 13.5 22H6.5V6Z"
+            stroke="#F5F3EE"
+            strokeWidth="2.3"
+            strokeLinejoin="round"
           />
-          <circle cx="11.5" cy="12" r="2.3" fill="#FF704A" />
-          <line
-            x1="5"
-            y1="21.5"
-            x2="19"
-            y2="21.5"
-            stroke="#C9F36A"
-            strokeWidth="1.9"
+          {/* Inner Portal Arc */}
+          <path
+            d="M10.5 10H13.5C15.7091 10 17.5 11.7909 17.5 14C17.5 16.2091 15.7091 18 13.5 18H10.5V10Z"
+            stroke="rgba(245, 243, 238, 0.32)"
+            strokeWidth="1.2"
           />
+          {/* Urban Vermilion Compass Beacon */}
+          <circle cx="13.5" cy="14" r="2.6" fill="#E64A19" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">
         <span
-          className={`font-display text-[15px] font-bold tracking-[0.16em] uppercase ${
-            isLight ? "text-[#F5F2EB]" : "text-[var(--text-primary)]"
+          className={`font-display text-[15px] font-extrabold tracking-[0.18em] uppercase ${
+            isLight ? "text-[#F5F3EE]" : "text-[var(--text-primary)]"
           }`}
         >
           {brandConfig.name}

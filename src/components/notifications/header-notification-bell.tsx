@@ -8,25 +8,45 @@ interface HeaderNotificationBellProps {
   isOrganiser: boolean;
 }
 
+let lastFetchedCount = 0;
+let lastFetchedAt = 0;
+let inFlightUnread: Promise<number | null> | null = null;
+
+async function fetchUnreadCount(): Promise<number | null> {
+  const now = Date.now();
+  if (now - lastFetchedAt < 8_000) {
+    return lastFetchedCount;
+  }
+  if (inFlightUnread) return inFlightUnread;
+  inFlightUnread = fetch("/api/notifications?limit=5", { cache: "no-store" })
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const data = (await res.json()) as { unreadCount?: number };
+      if (typeof data.unreadCount === "number") {
+        lastFetchedCount = data.unreadCount;
+        lastFetchedAt = Date.now();
+        return data.unreadCount;
+      }
+      return null;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inFlightUnread = null;
+    });
+  return inFlightUnread;
+}
+
 export function HeaderNotificationBell({
   isOrganiser,
 }: HeaderNotificationBellProps) {
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(lastFetchedCount);
 
   useEffect(() => {
     let mounted = true;
     async function load() {
-      try {
-        const res = await fetch("/api/notifications?limit=5", {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as { unreadCount?: number };
-        if (mounted && typeof data.unreadCount === "number") {
-          setUnreadCount(data.unreadCount);
-        }
-      } catch {
-        // Ignore network polls quietly
+      const count = await fetchUnreadCount();
+      if (mounted && typeof count === "number") {
+        setUnreadCount(count);
       }
     }
 

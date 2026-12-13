@@ -133,8 +133,8 @@ export function AppShellClient({
             : "border-[var(--border-dark)] bg-[#101317]"
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 shrink-0 items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandLogo tone="light" />
             <span
               aria-hidden="true"
