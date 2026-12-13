@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Play, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, Volume2, VolumeX, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -132,12 +132,6 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
     setOpen(false);
   }
 
-  function replayIntro() {
-    setSceneIndex(0);
-    setMuted(true);
-    setOpen(true);
-  }
-
   function toggleMute() {
     const nextMuted = !muted;
     setMuted(nextMuted);
@@ -150,24 +144,6 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
 
   return (
     <>
-      {!open ? (
-        <div className="border-b border-[var(--border-dark)] bg-[#101317] px-4 py-2 text-[#F5F2EB] sm:px-6 lg:px-8">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-            <span className="font-mono-tech text-[11px] text-[var(--text-on-dark-muted)]">
-              {cityName} Edition · Discover. Connect. Experience.
-            </span>
-            <button
-              type="button"
-              onClick={replayIntro}
-              className="font-mono-tech inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-dark-strong)] bg-[#1B222A] px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-lime)] transition-colors hover:border-[var(--accent-lime)]"
-            >
-              <Play className="h-3 w-3" aria-hidden="true" />
-              Watch intro
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       <AnimatePresence>
         {open ? (
           <motion.div

@@ -138,6 +138,22 @@ export function VijayawadaAtlas({
             className="spatial-grid-bg pointer-events-none absolute inset-0 rounded-lg border border-white/[0.06] bg-[#131920]/70"
           />
 
+          {/* Clear Geographic Zone Guides */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 top-2.5 flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.14em] text-[#8E9AA5]/75 font-mono-tech"
+          >
+            <span>West · Riverfront</span>
+            <span>Central Hubs</span>
+            <span>East Corridor</span>
+          </div>
+          <span
+            aria-hidden="true"
+            className="font-mono-tech pointer-events-none absolute bottom-3 left-4 text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-lime)]/55"
+          >
+            Krishna Riverfront
+          </span>
+
           {/* Stylized Krishna River Contour Reference */}
           <svg
             viewBox="0 0 100 100"

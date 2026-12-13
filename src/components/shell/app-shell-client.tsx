@@ -440,21 +440,6 @@ export function AppShellClient({
                     Sign in
                   </Link>
                 </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (pathname === "/") {
-                        window.dispatchEvent(new Event("destiva:replay-intro"));
-                      } else {
-                        router.push("/?intro=1");
-                      }
-                    }}
-                    className="cursor-pointer text-left hover:text-[var(--accent-lime)]"
-                  >
-                    Replay intro
-                  </button>
-                </li>
               </ul>
             </div>
 
