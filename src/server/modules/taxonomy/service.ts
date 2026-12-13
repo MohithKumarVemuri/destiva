@@ -230,3 +230,71 @@ export async function createMarketplaceCategory(
 
   return inserted!;
 }
+
+export const createLocalityInputSchema = z.object({
+  citySlug: z.string().trim().min(2).max(64).default("vijayawada"),
+  name: z.string().trim().min(2).max(80),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens."),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+});
+
+/**
+ * Adds or updates a city locality cleanly without schema changes.
+ */
+export async function createMarketplaceLocality(
+  db: AppDatabase,
+  rawInput: unknown,
+): Promise<{ id: string; slug: string; name: string }> {
+  const input = createLocalityInputSchema.parse(rawInput);
+
+  const [cityRow] = await db
+    .select({ id: cities.id })
+    .from(cities)
+    .where(eq(cities.slug, input.citySlug))
+    .limit(1);
+
+  if (!cityRow) {
+    throw new Error(`City "${input.citySlug}" not found.`);
+  }
+
+  const [existing] = await db
+    .select({ id: localities.id })
+    .from(localities)
+    .where(eq(localities.slug, input.slug))
+    .limit(1);
+
+  if (existing) {
+    await db
+      .update(localities)
+      .set({
+        name: input.name,
+        cityId: cityRow.id,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
+        isActive: true,
+      })
+      .where(eq(localities.id, existing.id));
+    return { id: existing.id, slug: input.slug, name: input.name };
+  }
+
+  const [inserted] = await db
+    .insert(localities)
+    .values({
+      cityId: cityRow.id,
+      name: input.name,
+      slug: input.slug,
+      latitude: input.latitude ?? null,
+      longitude: input.longitude ?? null,
+      isActive: true,
+      sortOrder: 50,
+    })
+    .returning({ id: localities.id, slug: localities.slug, name: localities.name });
+
+  return inserted!;
+}

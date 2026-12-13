@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
+import { getServerEnv } from "@/config/env";
 import type { AppDatabase } from "@/db";
 import {
   bookings,
@@ -24,6 +25,7 @@ import {
   getOrganizerOwnerUserId,
   notifyEventScheduleOrStatusChanged,
 } from "@/server/modules/notifications/service";
+import { initiateBookingRefund } from "@/server/modules/payments/refunds";
 
 export class OrganiserError extends Error {
   readonly statusCode: number;
@@ -240,10 +242,30 @@ export const eventWriteSchema = z
       .optional()
       .transform((v) => (v && v.length > 0 ? v : null))
       .refine(
-        (v) =>
-          v === null ||
-          v.startsWith("/api/uploads/posters/") ||
-          v.startsWith("/demo-posters/"),
+        (v) => {
+          if (v === null) return true;
+          if (
+            v.startsWith("/api/uploads/posters/") ||
+            v.startsWith("/demo-posters/")
+          ) {
+            return true;
+          }
+          try {
+            const parsed = new URL(v);
+            if (parsed.protocol !== "https:") return false;
+            const env = getServerEnv();
+            const bucket = env.SUPABASE_STORAGE_BUCKET || "posters";
+            const expectedPrefix = `/storage/v1/object/public/${bucket}/`;
+            if (!parsed.pathname.startsWith(expectedPrefix)) return false;
+            if (env.NEXT_PUBLIC_SUPABASE_URL) {
+              const allowedHost = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname;
+              return parsed.hostname === allowedHost;
+            }
+            return /^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname);
+          } catch {
+            return false;
+          }
+        },
         "Poster must be uploaded or chosen from valid assets.",
       ),
     targetStatus: z
@@ -1202,8 +1224,51 @@ export async function transitionOrganizerEventStatus(
       changeKind: "cancelled",
       summaryMessage:
         input.cancellationReason ??
-        "This experience has been cancelled by the organiser. Active digital passes are voided.",
+        "This experience has been cancelled by the organiser. Active digital passes are voided and paid passes are scheduled for full refund.",
     });
+
+    const paidBookingsToRefund = await db
+      .select({
+        id: bookings.id,
+        bookingRef: bookings.bookingRef,
+      })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.eventId, existing.id),
+          inArray(bookings.status, ["confirmed", "pending"]),
+          inArray(bookings.paymentStatus, ["paid_sandbox", "partially_refunded"]),
+        ),
+      );
+
+    for (const paidBooking of paidBookingsToRefund) {
+      try {
+        await initiateBookingRefund(db, {
+          actorUserId: params.actorUserId,
+          isAdmin: params.isAdmin,
+          rawInput: {
+            bookingId: paidBooking.id,
+            reason:
+              input.cancellationReason ??
+              "Experience cancelled by organiser — full automatic refund initiated.",
+            idempotencyKey: `rfnd_org_cancel_${existing.id}_${paidBooking.id}`,
+          },
+        });
+      } catch (refundErr) {
+        await recordAuditLog(db, {
+          actorUserId: params.actorUserId,
+          action: "event.cancel_refund_failed",
+          targetType: "booking",
+          targetId: paidBooking.id,
+          metadata: {
+            eventId: existing.id,
+            bookingRef: paidBooking.bookingRef,
+            error:
+              refundErr instanceof Error ? refundErr.message : String(refundErr),
+          },
+        });
+      }
+    }
 
     await db
       .update(bookings)
@@ -1217,7 +1282,7 @@ export async function transitionOrganizerEventStatus(
       .where(
         and(
           eq(bookings.eventId, existing.id),
-          inArray(bookings.status, ["confirmed", "pending"]),
+          inArray(bookings.status, ["confirmed", "pending", "awaiting_payment"]),
         ),
       );
 
@@ -1234,6 +1299,14 @@ export async function transitionOrganizerEventStatus(
           eq(tickets.status, "issued"),
         ),
       );
+
+    await db
+      .update(events)
+      .set({
+        registeredCount: 0,
+        updatedAt: now,
+      })
+      .where(eq(events.id, existing.id));
   }
 
   return { id: existing.id, status: input.status };

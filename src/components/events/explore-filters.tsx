@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { LocalityAutocomplete } from "@/components/ui/locality-autocomplete";
 import type {
   CategoryNode,
   LocalitySummary,
@@ -314,7 +315,7 @@ export function ExploreFilters({
                   key={chip.key}
                   type="button"
                   onClick={() => applyDatePreset(chip.key)}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
                     active
                       ? "border-[var(--surface-midnight)] bg-[var(--surface-midnight)] text-[var(--accent-lime)]"
                       : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
@@ -330,7 +331,7 @@ export function ExploreFilters({
               type="button"
               onClick={() => setShowFilters((prev) => !prev)}
               aria-expanded={showFilters}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
                 showFilters || activeCount > 0
                   ? "border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] text-[var(--accent-coral-ink)]"
                   : "border-[var(--border-subtle)] bg-[var(--surface-paper)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
@@ -342,7 +343,7 @@ export function ExploreFilters({
 
             <button
               type="submit"
-              className="inline-flex min-h-[38px] items-center justify-center rounded-full bg-[var(--accent-coral)] px-5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)]"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[var(--accent-coral)] px-5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)]"
             >
               Search
             </button>
@@ -351,7 +352,7 @@ export function ExploreFilters({
             <div
               role="group"
               aria-label="Layout view"
-              className="relative ml-auto inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5 lg:ml-0"
+              className="relative ml-auto inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5 lg:ml-0"
             >
               {(["grid", "list"] as const).map((mode) => {
                 const active = values.view === mode;
@@ -363,7 +364,7 @@ export function ExploreFilters({
                     onClick={() => switchView(mode)}
                     aria-pressed={active}
                     aria-label={`${mode === "grid" ? "Grid" : "List"} view`}
-                    className={`relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                    className={`relative z-10 inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-md transition-colors ${
                       active
                         ? "text-[#101317]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -372,7 +373,7 @@ export function ExploreFilters({
                     {active ? (
                       <motion.span
                         layoutId="explore-view-pill"
-                        className="absolute inset-0 -z-10 rounded-full bg-[var(--accent-lime)] shadow-xs"
+                        className="absolute inset-0 -z-10 rounded-md bg-[var(--accent-lime)] shadow-xs"
                         transition={{ type: "spring", stiffness: 360, damping: 28 }}
                       />
                     ) : null}
@@ -389,7 +390,7 @@ export function ExploreFilters({
           <button
             type="button"
             onClick={() => applyQuickCategory("")}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center rounded-lg px-3 text-xs font-semibold transition-colors ${
               !values.category
                 ? "bg-[var(--surface-midnight)] text-[var(--accent-lime)]"
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
@@ -404,7 +405,7 @@ export function ExploreFilters({
                 key={cat.id}
                 type="button"
                 onClick={() => applyQuickCategory(cat.slug)}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[36px] shrink-0 items-center rounded-lg px-3 text-xs font-medium transition-colors ${
                   active
                     ? "bg-[var(--accent-coral)] font-semibold text-[#101317]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
@@ -458,30 +459,22 @@ export function ExploreFilters({
                     </select>
                   </label>
 
-                  <label
-                    htmlFor="explore-filter-locality"
-                    className="font-mono-tech block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]"
-                  >
-                    Neighbourhood
-                    <select
-                      id="explore-filter-locality"
-                      name="locality"
+                  <div className="font-mono-tech block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <span className="mb-1 block">Neighbourhood</span>
+                    <LocalityAutocomplete
+                      compact
+                      localities={localities}
+                      cityName="Vijayawada"
                       value={values.locality}
-                      onChange={(e) => {
-                        const next = { ...values, locality: e.target.value };
+                      onChange={(slug) => {
+                        const next = { ...values, locality: slug };
                         setValues(next);
                         pushParams(next);
                       }}
-                      className="mt-1 block min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-sans text-xs font-medium text-[var(--text-primary)]"
-                    >
-                      <option value="">All neighbourhoods</option>
-                      {localities.map((loc) => (
-                        <option key={loc.id} value={loc.slug}>
-                          {loc.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      placeholder="All neighbourhoods..."
+                      emptyOptionLabel="All neighbourhoods"
+                    />
+                  </div>
 
                   <label
                     htmlFor="explore-filter-price"

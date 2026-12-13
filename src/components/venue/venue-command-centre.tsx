@@ -1195,10 +1195,10 @@ export function VenueCommandCentre({
                             : [...prev, day],
                         )
                       }
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      className={`inline-flex min-h-[36px] items-center rounded-md px-3.5 text-xs font-semibold transition-colors ${
                         selected
                           ? "bg-[#101317] text-[var(--accent-lime)]"
-                          : "border border-[var(--border-subtle)] bg-white text-[var(--text-secondary)]"
+                          : "border border-[var(--border-subtle)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                       }`}
                     >
                       {day}
@@ -1244,7 +1244,7 @@ export function VenueCommandCentre({
           <button
             type="submit"
             disabled={busy}
-            className="rounded-full bg-[var(--accent-coral)] px-6 py-2 text-xs font-bold text-[#101317] hover:bg-[var(--accent-coral-hover)]"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-lg bg-[var(--accent-coral)] px-6 py-2 text-xs font-bold text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
           >
             {busy ? "Saving..." : "Save venue profile"}
           </button>

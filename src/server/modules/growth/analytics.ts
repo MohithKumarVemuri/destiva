@@ -2,16 +2,21 @@ import { eq, gte, ne, sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import {
   analyticsEvents,
+  auditLogs,
   bookings,
   cities,
   events,
   groupPlanParticipants,
   groupPlans,
   localities,
+  moderationReports,
   organizers,
+  paymentRefunds,
+  paymentTransactions,
   referrals,
   savedItems,
   sessions,
+  tickets,
   users,
   venues,
   type AnalyticsEventName,
@@ -89,6 +94,35 @@ export interface GrowthAnalyticsDashboardDto {
     excludedSampleEventsCount: number;
     excludedDemoUsersCount: number;
   };
+  pilotFunnel: {
+    activeVerifiedOrganisers: number;
+    organisersTotal: number;
+    organiserOnboardingCompletionPercent: number;
+    publishedExperiences: number;
+    pendingReviewExperiences: number;
+    draftExperiences: number;
+    searchImpressionsCount: number;
+    listingViewsCount: number;
+    viewsFromSearchCount: number;
+    searchToDetailRatePercent: number;
+    detailToBookingRatePercent: number;
+    bookingsAttemptedCount: number;
+    bookingsConfirmedCount: number;
+    bookingsCancelledCount: number;
+    bookingCompletionRatePercent: number;
+    cancellationRatePercent: number;
+    paymentsCapturedCount: number;
+    paymentsFailedCount: number;
+    paymentSuccessRatePercent: number;
+    refundsCount: number;
+    refundedAmountInr: number;
+    refundRatePercent: number;
+    ticketsValidOrAttendedCount: number;
+    ticketsCheckedInCount: number;
+    attendanceRatePercent: number;
+    supportReportsTotal: number;
+    supportReportsOpen: number;
+  };
   summary: {
     totalRegisteredUsers: number;
     realNonDemoUsers: number;
@@ -124,7 +158,7 @@ export async function getGrowthAnalyticsDashboard(
   const [
     userRows,
     recentSessionUsers,
-    confirmedBookings,
+    allBookingRows,
     referralRows,
     groupPlanRows,
     groupPartRows,
@@ -135,6 +169,12 @@ export async function getGrowthAnalyticsDashboard(
     evRows,
     orgRows,
     venueRows,
+    viewEventRows,
+    searchAuditCount,
+    paymentTxRows,
+    refundRows,
+    ticketRows,
+    reportRows,
   ] = await Promise.all([
     db
       .select({
@@ -152,9 +192,9 @@ export async function getGrowthAnalyticsDashboard(
         id: bookings.id,
         userId: bookings.userId,
         eventId: bookings.eventId,
+        status: bookings.status,
       })
-      .from(bookings)
-      .where(eq(bookings.status, "confirmed")),
+      .from(bookings),
     db.select({ status: referrals.status }).from(referrals),
     db.select({ id: groupPlans.id, status: groupPlans.status }).from(groupPlans),
     db
@@ -187,6 +227,7 @@ export async function getGrowthAnalyticsDashboard(
         id: organizers.id,
         cityId: organizers.cityId,
         verificationStatus: organizers.verificationStatus,
+        policyAcceptedAt: organizers.policyAcceptedAt,
         isDemoContent: organizers.isDemoContent,
       })
       .from(organizers),
@@ -199,7 +240,44 @@ export async function getGrowthAnalyticsDashboard(
       })
       .from(venues)
       .where(ne(venues.verificationStatus, "suspended")),
+    db
+      .select({
+        entityId: analyticsEvents.entityId,
+        metadata: analyticsEvents.metadata,
+      })
+      .from(analyticsEvents)
+      .where(eq(analyticsEvents.eventName, "event_viewed")),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(auditLogs)
+      .where(eq(auditLogs.action, "discovery.search")),
+    db
+      .select({
+        status: paymentTransactions.status,
+        userId: paymentTransactions.userId,
+        eventId: paymentTransactions.eventId,
+      })
+      .from(paymentTransactions),
+    db
+      .select({
+        bookingId: paymentRefunds.bookingId,
+        status: paymentRefunds.status,
+        amountInr: paymentRefunds.amountInr,
+      })
+      .from(paymentRefunds),
+    db
+      .select({
+        status: tickets.status,
+        userId: tickets.userId,
+        eventId: tickets.eventId,
+      })
+      .from(tickets),
+    db.select({ status: moderationReports.status }).from(moderationReports),
   ]);
+
+  const confirmedBookings = allBookingRows.filter(
+    (b) => b.status === "confirmed",
+  );
 
   const demoUserIds = new Set(
     userRows.filter((u) => u.isDemoAccount).map((u) => u.id),
@@ -310,11 +388,69 @@ export async function getGrowthAnalyticsDashboard(
   const pilotLiveEventsCount = evRows.filter(
     (e) => !e.isDemoContent && (e.status === "published" || e.status === "full"),
   ).length;
-  const pilotVerifiedOrganisersCount = orgRows.filter(
-    (o) => !o.isDemoContent && o.verificationStatus === "verified",
+  const pilotPendingEventsCount = evRows.filter(
+    (e) => !e.isDemoContent && e.status === "pending_review",
+  ).length;
+  const pilotDraftEventsCount = evRows.filter(
+    (e) => !e.isDemoContent && e.status === "draft",
+  ).length;
+  const nonDemoOrganisers = orgRows.filter((o) => !o.isDemoContent);
+  const pilotVerifiedOrganisersCount = nonDemoOrganisers.filter(
+    (o) => o.verificationStatus === "verified",
   ).length;
   const pilotVerifiedVenuesCount = venueRows.filter(
     (v) => !v.isDemoContent && v.verificationStatus === "verified",
+  ).length;
+
+  const nonDemoBookings = allBookingRows.filter(
+    (b) => !demoUserIds.has(b.userId) && !demoEventIds.has(b.eventId),
+  );
+  const nonDemoCancelledBookingsCount = nonDemoBookings.filter(
+    (b) => b.status === "cancelled",
+  ).length;
+
+  const nonDemoViewEvents = viewEventRows.filter(
+    (v) => !v.entityId || !demoEventIds.has(v.entityId),
+  );
+  const listingViewsCount = nonDemoViewEvents.length;
+  const viewsFromSearchCount = nonDemoViewEvents.filter(
+    (v) => v.metadata && (v.metadata as { fromSearch?: boolean }).fromSearch === true,
+  ).length;
+  const searchImpressionsCount = searchAuditCount[0]?.value ?? 0;
+
+  const nonDemoPayments = paymentTxRows.filter(
+    (p) => !demoUserIds.has(p.userId) && !demoEventIds.has(p.eventId),
+  );
+  const paymentsCapturedCount = nonDemoPayments.filter((p) =>
+    ["captured", "partially_refunded", "refunded"].includes(p.status),
+  ).length;
+  const paymentsFailedCount = nonDemoPayments.filter((p) =>
+    ["failed", "expired"].includes(p.status),
+  ).length;
+
+  const nonDemoBookingIds = new Set(nonDemoBookings.map((b) => b.id));
+  const validRefunds = refundRows.filter(
+    (r) =>
+      nonDemoBookingIds.has(r.bookingId) &&
+      ["requested", "processing", "completed"].includes(r.status),
+  );
+  const refundedAmountInr = validRefunds.reduce(
+    (sum, r) => sum + r.amountInr,
+    0,
+  );
+
+  const nonDemoTickets = ticketRows.filter(
+    (t) =>
+      !demoUserIds.has(t.userId) &&
+      !demoEventIds.has(t.eventId) &&
+      t.status !== "cancelled",
+  );
+  const ticketsCheckedInCount = nonDemoTickets.filter(
+    (t) => t.status === "checked_in",
+  ).length;
+
+  const supportReportsOpen = reportRows.filter(
+    (r) => r.status === "open" || r.status === "under_review",
   ).length;
 
   return {
@@ -326,6 +462,75 @@ export async function getGrowthAnalyticsDashboard(
       pilotConfirmedBookingsCount,
       excludedSampleEventsCount: demoEventIds.size,
       excludedDemoUsersCount: demoUserIds.size,
+    },
+    pilotFunnel: {
+      activeVerifiedOrganisers: pilotVerifiedOrganisersCount,
+      organisersTotal: nonDemoOrganisers.length,
+      organiserOnboardingCompletionPercent:
+        nonDemoOrganisers.length > 0
+          ? Math.round(
+              (pilotVerifiedOrganisersCount / nonDemoOrganisers.length) * 100,
+            )
+          : 0,
+      publishedExperiences: pilotLiveEventsCount,
+      pendingReviewExperiences: pilotPendingEventsCount,
+      draftExperiences: pilotDraftEventsCount,
+      searchImpressionsCount,
+      listingViewsCount,
+      viewsFromSearchCount,
+      searchToDetailRatePercent:
+        searchImpressionsCount > 0
+          ? Math.min(
+              100,
+              Math.round((viewsFromSearchCount / searchImpressionsCount) * 100),
+            )
+          : 0,
+      detailToBookingRatePercent:
+        listingViewsCount > 0
+          ? Math.min(
+              100,
+              Math.round((pilotConfirmedBookingsCount / listingViewsCount) * 100),
+            )
+          : 0,
+      bookingsAttemptedCount: nonDemoBookings.length,
+      bookingsConfirmedCount: pilotConfirmedBookingsCount,
+      bookingsCancelledCount: nonDemoCancelledBookingsCount,
+      bookingCompletionRatePercent:
+        nonDemoBookings.length > 0
+          ? Math.round(
+              (pilotConfirmedBookingsCount / nonDemoBookings.length) * 100,
+            )
+          : 0,
+      cancellationRatePercent:
+        nonDemoBookings.length > 0
+          ? Math.round(
+              (nonDemoCancelledBookingsCount / nonDemoBookings.length) * 100,
+            )
+          : 0,
+      paymentsCapturedCount,
+      paymentsFailedCount,
+      paymentSuccessRatePercent:
+        paymentsCapturedCount + paymentsFailedCount > 0
+          ? Math.round(
+              (paymentsCapturedCount /
+                (paymentsCapturedCount + paymentsFailedCount)) *
+                100,
+            )
+          : 0,
+      refundsCount: validRefunds.length,
+      refundedAmountInr,
+      refundRatePercent:
+        paymentsCapturedCount > 0
+          ? Math.round((validRefunds.length / paymentsCapturedCount) * 100)
+          : 0,
+      ticketsValidOrAttendedCount: nonDemoTickets.length,
+      ticketsCheckedInCount,
+      attendanceRatePercent:
+        nonDemoTickets.length > 0
+          ? Math.round((ticketsCheckedInCount / nonDemoTickets.length) * 100)
+          : 0,
+      supportReportsTotal: reportRows.length,
+      supportReportsOpen,
     },
     summary: {
       totalRegisteredUsers: userRows.length,

@@ -6,7 +6,9 @@ import { Suspense } from "react";
 import { EventCard } from "@/components/events/event-card";
 import { StaggerGrid, StaggerItem } from "@/components/motion/primitives";
 import { CategoryIconTile } from "@/components/ui/category-badge";
+import { EditorialVisual } from "@/components/ui/editorial-visual";
 import { brandConfig } from "@/config/brand";
+import { getEditorialVisualForSlug } from "@/config/editorial-media";
 import { getDb } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { getCurrentSession } from "@/server/modules/auth/session-cookies";
@@ -101,6 +103,9 @@ async function CategoryContent({
 
   const isSports =
     resolved.category.slug === "sports" || resolved.parent?.slug === "sports";
+  const categoryVisual = getEditorialVisualForSlug(
+    resolved.parent?.slug ?? resolved.category.slug,
+  );
 
   return (
     <div className="w-full">
@@ -111,7 +116,7 @@ async function CategoryContent({
             <div className="flex items-center gap-2">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-lime)] hover:underline"
+                className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-[var(--accent-lime)] hover:underline"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Discover
@@ -123,7 +128,7 @@ async function CategoryContent({
                   </span>
                   <Link
                     href={`/categories/${resolved.parent.slug}`}
-                    className="hover:text-[#F5F2EB]"
+                    className="inline-flex min-h-[36px] items-center hover:text-[#F5F2EB]"
                   >
                     {resolved.parent.name}
                   </Link>
@@ -139,49 +144,72 @@ async function CategoryContent({
 
             <Link
               href={`/explore?category=${encodeURIComponent(resolved.category.slug)}`}
-              className="font-mono-tech rounded-full border border-[var(--border-dark-strong)] bg-[#202A32] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#F5F2EB] hover:border-[var(--accent-coral)] hover:text-[var(--accent-coral)]"
+              className="font-mono-tech inline-flex min-h-[36px] items-center rounded-lg border border-[var(--border-dark-strong)] bg-[#202A32] px-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#F5F2EB] transition-colors hover:border-[var(--accent-coral)] hover:text-[var(--accent-coral)]"
             >
               Open marketplace filters
             </Link>
           </div>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-4">
-              <CategoryIconTile
-                iconName={resolved.category.iconName}
-                accentToken={resolved.category.accentToken}
-              />
-              <div>
-                <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-coral)]">
-                  Category Guide
-                </p>
-                <h1 className="mt-0.5 font-display text-2xl font-extrabold text-[#F5F2EB] sm:text-3xl">
-                  {resolved.category.name} in {selectedCity?.name ?? "Vijayawada"}
-                </h1>
-                {resolved.category.description ? (
-                  <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-on-dark-muted)]">
-                    {resolved.category.description}
-                  </p>
-                ) : null}
-                {isSports ? (
-                  <p className="mt-1.5 text-xs text-[var(--text-on-dark-muted)]/85">
-                    Note: &ldquo;Turf&rdquo; refers to box cricket turf by
-                    default unless a session specifies football or pickleball.
-                  </p>
-                ) : null}
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="space-y-4 lg:col-span-7">
+              <div className="flex items-start gap-4">
+                <CategoryIconTile
+                  iconName={resolved.category.iconName}
+                  accentToken={resolved.category.accentToken}
+                />
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-coral)]">
+                      Category Guide
+                    </p>
+                    <span className="font-mono-tech rounded-md border border-[var(--accent-lime)]/30 bg-[var(--accent-lime-soft)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--accent-lime)]">
+                      {total} {total === 1 ? "experience" : "experiences"}
+                    </span>
+                  </div>
+                  <h1 className="mt-1 font-display text-2xl font-extrabold text-[#F5F2EB] sm:text-3xl">
+                    {resolved.category.name} in {selectedCity?.name ?? "Vijayawada"}
+                  </h1>
+                  {resolved.category.description ? (
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-on-dark-muted)]">
+                      {resolved.category.description}
+                    </p>
+                  ) : null}
+                  {isSports ? (
+                    <p className="mt-2 text-xs text-[var(--text-on-dark-muted)]/85">
+                      Note: &ldquo;Turf&rdquo; refers to box cricket turf by
+                      default unless a session specifies football or pickleball.
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </div>
 
-            <span className="font-mono-tech self-start rounded-full border border-[var(--accent-lime)]/30 bg-[var(--accent-lime-soft)] px-3.5 py-1 text-xs font-semibold tabular-nums text-[var(--accent-lime)]">
-              {total} {total === 1 ? "experience" : "experiences"}
-            </span>
+            <div className="lg:col-span-5">
+              <div className="relative overflow-hidden rounded-xl border border-[var(--border-dark-strong)]">
+                <EditorialVisual
+                  asset={categoryVisual}
+                  priority
+                  sizes="(min-width: 1024px) 440px, 100vw"
+                  scrim="subtle"
+                  className="aspect-[16/9] w-full"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-3.5 py-2.5">
+                  <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.1em] text-[#F5F2EB]/90">
+                    {categoryVisual.eyebrow}
+                  </span>
+                  <span className="font-mono-tech rounded bg-[#101317]/80 px-2 py-0.5 text-[9px] uppercase tracking-[0.08em] text-[#CBD3DA]">
+                    Concept Scene
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
           {resolved.subcategories.length > 0 ? (
             <div className="flex flex-wrap gap-2 border-t border-[var(--border-dark)] pt-4">
               <Link
                 href={`/categories/${resolved.parent?.slug ?? resolved.category.slug}`}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[36px] items-center rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                   !resolved.parent
                     ? "bg-[var(--accent-lime)] text-[#101317]"
                     : "border border-[var(--border-dark)] bg-[#202A32] text-[#CBD3DA] hover:text-[#F5F2EB]"
@@ -195,7 +223,7 @@ async function CategoryContent({
                   <Link
                     key={sub.id}
                     href={`/categories/${sub.slug}`}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`inline-flex min-h-[36px] items-center rounded-lg px-3.5 text-xs font-medium transition-colors ${
                       active
                         ? "bg-[var(--accent-coral)] font-semibold text-[#101317]"
                         : "border border-[var(--border-dark)] bg-[#202A32] text-[#CBD3DA] hover:text-[#F5F2EB]"
@@ -221,34 +249,42 @@ async function CategoryContent({
             ))}
           </StaggerGrid>
         ) : (
-          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-paper)] p-12 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#101317] text-[var(--accent-lime)]">
-              <Compass className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h2 className="mt-4 font-display text-lg font-bold text-[var(--text-primary)]">
-              No listings in {resolved.category.name}
-              {selectedLocality ? ` around ${selectedLocality.name}` : ""}
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
-              Try viewing all neighbourhoods in{" "}
-              {selectedCity?.name ?? "Vijayawada"} or exploring other
-              categories.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              {activeLocality ? (
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-paper)] p-8 sm:p-10">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-2">
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#101317] text-[var(--accent-lime)]">
+                  <Compass className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                  No published {resolved.category.name} sessions
+                  {selectedLocality ? ` in ${selectedLocality.name}` : ""} yet
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                  Sessions in {resolved.category.name} go live as verified local organisers publish their schedules across {selectedCity?.name ?? "Vijayawada"}. Interested in hosting in this category?
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {activeLocality ? (
+                  <Link
+                    href={`/categories/${resolved.category.slug}?locality=`}
+                    className="inline-flex min-h-[42px] items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+                  >
+                    Show all of {selectedCity?.name ?? "Vijayawada"}
+                  </Link>
+                ) : null}
                 <Link
-                  href={`/categories/${resolved.category.slug}?locality=`}
-                  className="inline-flex min-h-[40px] items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+                  href="/organiser/onboarding"
+                  className="inline-flex min-h-[42px] items-center rounded-lg bg-[var(--accent-coral)] px-5 py-2 text-xs font-bold text-[#101317] hover:bg-[var(--accent-coral-hover)]"
                 >
-                  Show all of {selectedCity?.name ?? "Vijayawada"}
+                  Host {resolved.category.name}
                 </Link>
-              ) : null}
-              <Link
-                href="/explore"
-                className="inline-flex min-h-[40px] items-center rounded-full bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
-              >
-                Explore all categories
-              </Link>
+                <Link
+                  href="/explore"
+                  className="inline-flex min-h-[42px] items-center rounded-lg bg-[#101317] px-5 py-2 text-xs font-semibold text-[#F5F2EB] hover:bg-[var(--accent-coral)] hover:text-[#101317]"
+                >
+                  Explore all categories
+                </Link>
+              </div>
             </div>
           </div>
         )}

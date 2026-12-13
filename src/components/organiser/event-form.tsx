@@ -1,8 +1,9 @@
 "use client";
 
-import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
+import { CheckCircle2, ImagePlus, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
+import { LocalityAutocomplete } from "@/components/ui/locality-autocomplete";
 import type { OrganizerEventEditableDto } from "@/server/modules/organiser/service";
 import type {
   CategoryNode,
@@ -154,10 +155,17 @@ export function OrganiserEventForm({
     initialEvent?.posterUrl ?? "",
   );
   const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<
+    "idle" | "uploading" | "uploaded" | "error"
+  >(initialEvent?.posterUrl ? "uploaded" : "idle");
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [otherLocality, setOtherLocality] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mediaRightsConfirmed, setMediaRightsConfirmed] = useState(
+    Boolean(initialEvent?.status && initialEvent.status !== "draft"),
+  );
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
@@ -167,8 +175,23 @@ export function OrganiserEventForm({
 
   async function handlePosterUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadStatus("error");
+      setUploadError("Only JPG, PNG, and WebP images are supported.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setUploadStatus("error");
+      setUploadError("Image exceeds the 4 MB limit. Please compress or choose a smaller file.");
+      return;
+    }
+
     setUploadingPoster(true);
+    setUploadStatus("uploading");
     setUploadError(null);
 
     try {
@@ -185,12 +208,15 @@ export function OrganiserEventForm({
         error?: string;
       };
       if (!res.ok || !data.url) {
+        setUploadStatus("error");
         setUploadError(data.error || "Failed to upload poster.");
         return;
       }
       setPosterUrl(data.url);
+      setUploadStatus("uploaded");
     } catch {
-      setUploadError("Network error while uploading poster.");
+      setUploadStatus("error");
+      setUploadError("Network error while uploading poster. Please try again.");
     } finally {
       setUploadingPoster(false);
     }
@@ -199,9 +225,20 @@ export function OrganiserEventForm({
   async function submitWithStatus(
     targetStatus: "draft" | "pending_review" | "published",
   ) {
-    if (saving) return;
+    if (saving || uploadingPoster) return;
+    if (targetStatus !== "draft" && !mediaRightsConfirmed) {
+      setError(
+        "Confirm photo/content permission and cancellation policy compliance before submitting or publishing.",
+      );
+      return;
+    }
     setSaving(true);
     setError(null);
+
+    const normalizedAddress =
+      !localitySlug && otherLocality.trim() && !address.toLowerCase().includes(otherLocality.trim().toLowerCase())
+        ? `${address.trim()} (${otherLocality.trim()})`
+        : address;
 
     try {
       const payload = {
@@ -219,7 +256,7 @@ export function OrganiserEventForm({
         citySlug,
         localitySlug: localitySlug || null,
         venueName,
-        address,
+        address: normalizedAddress,
         indoorOutdoor,
         priceMode,
         priceAmountInr:
@@ -309,31 +346,55 @@ export function OrganiserEventForm({
           </div>
 
           <div className="space-y-3">
-            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)]">
-              <UploadCloud className="h-4 w-4 text-[var(--brand-primary)]" />
-              <span>{uploadingPoster ? "Uploading..." : "Upload poster image"}</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handlePosterUpload}
-                disabled={uploadingPoster}
-                className="sr-only"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)]">
+                {uploadingPoster ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />
+                ) : (
+                  <UploadCloud className="h-4 w-4 text-[var(--brand-primary)]" />
+                )}
+                <span>
+                  {uploadingPoster
+                    ? "Uploading to storage..."
+                    : posterUrl
+                      ? "Replace poster"
+                      : "Upload poster image"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePosterUpload}
+                  disabled={uploadingPoster}
+                  className="sr-only"
+                />
+              </label>
 
-            {posterUrl ? (
-              <button
-                type="button"
-                onClick={() => setPosterUrl("")}
-                className="ml-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)]"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Remove
-              </button>
+              {posterUrl ? (
+                <button
+                  type="button"
+                  disabled={uploadingPoster}
+                  onClick={() => {
+                    setPosterUrl("");
+                    setUploadStatus("idle");
+                    setUploadError(null);
+                  }}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Remove
+                </button>
+              ) : null}
+            </div>
+
+            {uploadStatus === "uploaded" && posterUrl ? (
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#153D32]">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Poster uploaded and ready for publishing
+              </p>
             ) : null}
 
             {uploadError ? (
-              <p role="alert" className="text-xs text-[var(--status-danger-fg)]">
+              <p role="alert" className="text-xs font-medium text-[var(--status-danger-fg)]">
                 {uploadError}
               </p>
             ) : null}
@@ -523,6 +584,7 @@ export function OrganiserEventForm({
               onChange={(e) => {
                 setCitySlug(e.target.value);
                 setLocalitySlug("");
+                setOtherLocality("");
               }}
               className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm"
             >
@@ -534,21 +596,19 @@ export function OrganiserEventForm({
             </select>
           </label>
 
-          <label className="block text-sm font-medium text-[var(--text-primary)]">
-            Neighbourhood / locality
-            <select
+          <div className="block text-sm font-medium text-[var(--text-primary)]">
+            <span className="mb-1.5 block">Neighbourhood / locality</span>
+            <LocalityAutocomplete
+              localities={localities}
+              cityName={selectedCity?.name ?? "Vijayawada"}
               value={localitySlug}
-              onChange={(e) => setLocalitySlug(e.target.value)}
-              className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm"
-            >
-              <option value="">Select locality</option>
-              {localities.map((loc) => (
-                <option key={loc.id} value={loc.slug}>
-                  {loc.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(slug) => setLocalitySlug(slug)}
+              allowOtherLocation
+              otherLocationValue={otherLocality}
+              onOtherLocationChange={setOtherLocality}
+              placeholder="Search Benz Circle, Patamata, Gunadala..."
+            />
+          </div>
 
           <label className="block text-sm font-medium text-[var(--text-primary)]">
             Venue name *
@@ -743,45 +803,59 @@ export function OrganiserEventForm({
       </section>
 
       {/* 5. Save / Submit / Publish Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5">
-        <p className="text-xs text-[var(--text-secondary)]">
-          {canPublishDirectly
-            ? "Your organiser profile is verified — you can save a draft, submit for review, or publish directly."
-            : "Your organiser profile is awaiting verification. You can save drafts or submit listings for review."}
-        </p>
+      <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5">
+        <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
+          <input
+            type="checkbox"
+            checked={mediaRightsConfirmed}
+            onChange={(e) => setMediaRightsConfirmed(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--brand-primary)]"
+          />
+          <span>
+            <strong>Content &amp; media permission:</strong> I confirm I hold rights or written venue/host permission for the poster and event details above, prices and capacity are accurate, and attendees will receive the stated cancellation policy.
+          </span>
+        </label>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => submitWithStatus("draft")}
-            className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] disabled:opacity-60"
-          >
-            Save as draft
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+          <p className="text-xs text-[var(--text-secondary)]">
+            {canPublishDirectly
+              ? "Your organiser profile is verified — you can save a draft, submit for review, or publish directly."
+              : "Your organiser profile is awaiting verification. You can save drafts or submit listings for review."}
+          </p>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => submitWithStatus("pending_review")}
-            className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--brand-primary)] hover:opacity-90 disabled:opacity-60"
-          >
-            Submit for review
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={saving || uploadingPoster}
+              onClick={() => submitWithStatus("draft")}
+              className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] disabled:opacity-60"
+            >
+              Save as draft
+            </button>
 
-          <button
-            type="button"
-            disabled={saving || !canPublishDirectly}
-            title={
-              canPublishDirectly
-                ? "Publish to discovery feed"
-                : "Verified organiser status required to publish directly"
-            }
-            onClick={() => submitWithStatus("published")}
-            className="inline-flex min-h-[40px] items-center rounded-md bg-[var(--brand-primary)] px-5 py-2 text-xs font-semibold text-[var(--text-inverse)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {saving ? "Saving..." : "Publish now"}
-          </button>
+            <button
+              type="button"
+              disabled={saving || uploadingPoster}
+              onClick={() => submitWithStatus("pending_review")}
+              className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--brand-primary)] hover:opacity-90 disabled:opacity-60"
+            >
+              Submit for review
+            </button>
+
+            <button
+              type="button"
+              disabled={saving || uploadingPoster || !canPublishDirectly}
+              title={
+                canPublishDirectly
+                  ? "Publish to discovery feed"
+                  : "Verified organiser status required to publish directly"
+              }
+              onClick={() => submitWithStatus("published")}
+              className="inline-flex min-h-[40px] items-center rounded-md bg-[var(--brand-primary)] px-5 py-2 text-xs font-semibold text-[var(--text-inverse)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {saving ? "Saving..." : uploadingPoster ? "Uploading..." : "Publish now"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

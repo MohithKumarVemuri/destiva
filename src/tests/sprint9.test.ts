@@ -430,7 +430,7 @@ describe("Sprint 4.9 — Growth, Retention & Multi-City Expansion", () => {
 
     const bySlug = new Map(allCities.map((c) => [c.slug, c]));
     assert.equal(bySlug.get("vijayawada")?.isActive, true);
-    assert.equal(bySlug.get("vijayawada")?.localities.length, 11);
+    assert.equal(bySlug.get("vijayawada")?.localities.length, 21);
 
     for (const [slug, expectedLocalities] of [
       ["guntur", 3],

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 interface SectionHeaderProps {
   id?: string;
+  as?: "h1" | "h2";
   indexLabel?: string;
   eyebrow?: string;
   title: string;
@@ -14,6 +15,7 @@ interface SectionHeaderProps {
 
 export function SectionHeader({
   id,
+  as = "h2",
   indexLabel,
   eyebrow,
   title,
@@ -23,6 +25,7 @@ export function SectionHeader({
   tone = "light",
 }: SectionHeaderProps) {
   const isDark = tone === "dark";
+  const HeadingTag = as;
 
   return (
     <div
@@ -57,14 +60,16 @@ export function SectionHeader({
             ) : null}
           </div>
         ) : null}
-        <h2
+        <HeadingTag
           id={id}
-          className={`font-display text-2xl font-bold tracking-tight sm:text-3xl ${
-            isDark ? "text-[var(--text-on-dark)]" : "text-[var(--text-primary)]"
-          }`}
+          className={`font-display tracking-tight ${
+            as === "h1"
+              ? "text-2xl font-extrabold sm:text-4xl"
+              : "text-2xl font-bold sm:text-3xl"
+          } ${isDark ? "text-[var(--text-on-dark)]" : "text-[var(--text-primary)]"}`}
         >
           {title}
-        </h2>
+        </HeadingTag>
         {subtitle ? (
           <p
             className={`max-w-2xl text-sm ${
@@ -79,7 +84,7 @@ export function SectionHeader({
       {actionLabel && actionHref ? (
         <Link
           href={actionHref}
-          className={`group inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-3.5 py-1.5 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.08em] transition-all sm:self-auto ${
+          className={`group inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start rounded-lg border px-3.5 py-1.5 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.08em] transition-all sm:self-auto ${
             isDark
               ? "border-[var(--border-dark-strong)] bg-[var(--surface-slate)] text-[var(--text-on-dark)] hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
               : "border-[var(--border-strong)] bg-[var(--surface-paper)] text-[var(--text-primary)] hover:border-[var(--surface-midnight)] hover:bg-[var(--surface-midnight)] hover:text-[var(--text-on-dark)]"

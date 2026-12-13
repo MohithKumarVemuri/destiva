@@ -143,7 +143,7 @@ export function LoginForm({
               setError(null);
               setNotice(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[38px] items-center justify-center rounded-md px-3 text-xs font-semibold transition-colors ${
               authMode === "password"
                 ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -160,7 +160,7 @@ export function LoginForm({
               setError(null);
               setNotice(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[38px] items-center justify-center rounded-md px-3 text-xs font-semibold transition-colors ${
               authMode === "magic_link"
                 ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -236,7 +236,7 @@ export function LoginForm({
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -251,7 +251,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-coral)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-coral)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -550,7 +550,7 @@ export function RegisterForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-coral)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-coral)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)] disabled:opacity-60"
         >
           {submitting ? (
             <>

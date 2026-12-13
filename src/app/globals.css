@@ -1,39 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  /* DESTIVA Sprint 4.2 — Nocturnal Editorial Atlas Design System */
-  --surface-midnight: #101317;
+  /* DESTIVA Sprint 5.0 — Carbon Charcoal, Warm Ivory & Urban Vermilion */
+  --surface-midnight: #101114;
   --surface-slate: #202A32;
   --surface-slate-elevated: #27333D;
-  --surface-cloud: #F5F2EB;
+  --surface-cloud: #F5F3EE;
   --surface-paper: #FFFFFF;
 
-  --accent-coral: #FF704A;
-  --accent-coral-hover: #E85C37;
+  --accent-coral: #E64A19;
+  --accent-coral-hover: #D44012;
   --accent-coral-soft: #FFEBE5;
   --accent-coral-ink: #8E2C12;
 
   --accent-lime: #C9F36A;
   --accent-lime-hover: #B8E652;
   --accent-lime-soft: rgba(201, 243, 106, 0.16);
-  --accent-lime-ink: #101317;
+  --accent-lime-ink: #101114;
 
   /* Light-surface & compatibility tokens */
-  --bg-canvas: #F5F2EB;
+  --bg-canvas: #F5F3EE;
   --bg-surface: #FFFFFF;
   --bg-secondary: #ECE8DE;
   --bg-muted: #E6E1D5;
   --bg-elevated: #FAF8F3;
 
-  --brand-primary: #101317;
+  --brand-primary: #101114;
   --brand-primary-hover: #202A32;
   --brand-primary-soft: #E6ECE8;
 
-  --text-primary: #101317;
+  --text-primary: #101114;
   --text-secondary: #3E4A54;
   --text-muted: #5F6C77;
-  --text-inverse: #F5F2EB;
-  --text-on-dark: #F5F2EB;
+  --text-inverse: #F5F3EE;
+  --text-on-dark: #F5F3EE;
   --text-on-dark-muted: #9BA7B2;
 
   /* Category & Editorial Highlight Tokens */
@@ -74,6 +74,9 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
+  --radius-card: 0.875rem;
+  --radius-input: 0.5rem;
+  --radius-control: 0.5rem;
 }
 
 @theme inline {

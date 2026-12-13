@@ -5,13 +5,21 @@ import { Suspense } from "react";
 import { AdminFinanceConsole } from "@/components/admin/admin-finance-console";
 import { AdminGrowthAnalytics } from "@/components/admin/admin-growth-analytics";
 import { AdminModerationConsole } from "@/components/admin/admin-moderation-console";
+import { AdminPlatformSettings } from "@/components/admin/admin-platform-settings";
+import { AdminUserManagement } from "@/components/admin/admin-user-management";
+import { AdminWorkspaceTabs } from "@/components/admin/admin-workspace-tabs";
 import { getDb } from "@/db";
 import { categories, cities, localities } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
+import { listAdminUsers } from "@/server/modules/admin/users";
 import { requirePageRole } from "@/server/modules/auth/page-guard";
 import { getGrowthAnalyticsDashboard } from "@/server/modules/growth/analytics";
 import { listAdminModerationWorkspace } from "@/server/modules/moderation/service";
 import { getAdminFinancialOverview } from "@/server/modules/payments/ledger";
+import {
+  getActiveCategoryTree,
+  getCitiesWithLocalities,
+} from "@/server/modules/taxonomy/service";
 
 async function AdminContent() {
   await connection();
@@ -26,6 +34,9 @@ async function AdminContent() {
     workspace,
     financeOverview,
     growthAnalytics,
+    adminUsers,
+    categoryTree,
+    citiesWithLocalities,
   ] = await Promise.all([
     db.select({ value: count() }).from(cities),
     db.select({ value: count() }).from(localities),
@@ -33,6 +44,9 @@ async function AdminContent() {
     listAdminModerationWorkspace(db),
     getAdminFinancialOverview(db),
     getGrowthAnalyticsDashboard(db),
+    listAdminUsers(db),
+    getActiveCategoryTree(db),
+    getCitiesWithLocalities(db, true),
   ]);
 
   return (
@@ -78,44 +92,59 @@ async function AdminContent() {
         </div>
       </div>
 
-      <AdminModerationConsole
-        organizers={workspace.organizers}
-        venues={workspace.venues}
-        pendingEvents={workspace.pendingEvents}
-        reports={workspace.reports}
+      <AdminWorkspaceTabs
+        analyticsSection={<AdminGrowthAnalytics analytics={growthAnalytics} />}
+        usersSection={
+          <AdminUserManagement
+            users={adminUsers}
+            currentAdminId={user.userId}
+          />
+        }
+        moderationSection={
+          <AdminModerationConsole
+            organizers={workspace.organizers}
+            venues={workspace.venues}
+            pendingEvents={workspace.pendingEvents}
+            reports={workspace.reports}
+          />
+        }
+        financeSection={<AdminFinanceConsole finance={financeOverview} />}
+        settingsAndAuditSection={
+          <div className="space-y-6">
+            <AdminPlatformSettings
+              categories={categoryTree}
+              cities={citiesWithLocalities}
+            />
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+              <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
+                Recent Security &amp; Audit Log
+              </h2>
+              {workspace.recentAudit.length === 0 ? (
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                  No audit events recorded yet.
+                </p>
+              ) : (
+                <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
+                  {workspace.recentAudit.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                    >
+                      <span className="font-medium text-[var(--text-primary)]">
+                        {entry.action}
+                      </span>
+                      <span className="text-xs text-[var(--text-muted)]">
+                        {entry.targetType} ·{" "}
+                        {entry.createdAt.toISOString().slice(0, 19).replace("T", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        }
       />
-
-      <AdminFinanceConsole finance={financeOverview} />
-
-      <AdminGrowthAnalytics analytics={growthAnalytics} />
-
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
-        <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
-          Recent Security &amp; Audit Log
-        </h2>
-        {workspace.recentAudit.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            No audit events recorded yet.
-          </p>
-        ) : (
-          <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
-            {workspace.recentAudit.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
-              >
-                <span className="font-medium text-[var(--text-primary)]">
-                  {entry.action}
-                </span>
-                <span className="text-xs text-[var(--text-muted)]">
-                  {entry.targetType} ·{" "}
-                  {entry.createdAt.toISOString().slice(0, 19).replace("T", " ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }
