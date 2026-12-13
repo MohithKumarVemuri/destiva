@@ -75,7 +75,7 @@ describe("Sprint 1 Foundation", () => {
     const { db } = testDb;
     const first = await seedDatabase(db, { includeDemoUsers: true });
     assert.equal(first.citiesSeeded, 5);
-    assert.equal(first.localitiesSeeded, 11);
+    assert.equal(first.localitiesSeeded, 21);
     assert.equal(first.demoUsersSeeded, DEMO_ACCOUNTS.length);
 
     // Idempotent re-run
@@ -87,7 +87,7 @@ describe("Sprint 1 Foundation", () => {
     const vijayawada = allCities.find((c) => c.slug === "vijayawada");
     assert.ok(vijayawada);
     assert.equal(vijayawada.isActive, true);
-    assert.equal(vijayawada.localities.length, 11);
+    assert.equal(vijayawada.localities.length, 21);
 
     const guntur = allCities.find((c) => c.slug === "guntur");
     assert.ok(guntur);

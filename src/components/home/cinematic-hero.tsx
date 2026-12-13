@@ -4,13 +4,22 @@ import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
+  ChevronDown,
   Compass,
   MapPin,
   PlusCircle,
   Search,
   Sparkles,
 } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
@@ -41,6 +50,20 @@ export function CinematicHero({
   const containerRef = useRef<HTMLElement>(null);
   const prefersReduced = useReducedMotion();
 
+  const pointerX = useMotionValue(50);
+  const pointerY = useMotionValue(35);
+  const smoothX = useSpring(pointerX, { stiffness: 140, damping: 24 });
+  const smoothY = useSpring(pointerY, { stiffness: 140, damping: 24 });
+  const atmosphericGlow = useMotionTemplate`radial-gradient(640px circle at ${smoothX}% ${smoothY}%, rgba(230, 74, 25, 0.14), transparent 62%)`;
+
+  function handlePointerMove(event: React.MouseEvent<HTMLElement>) {
+    if (prefersReduced || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointerX.set(((event.clientX - rect.left) / rect.width) * 100);
+    pointerY.set(((event.clientY - rect.top) / rect.height) * 100);
+  }
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"],
@@ -61,7 +84,8 @@ export function CinematicHero({
   return (
     <section
       ref={containerRef}
-      className="relative overflow-hidden border-b border-[var(--border-dark)] bg-[#101317] text-[#F5F2EB]"
+      onMouseMove={handlePointerMove}
+      className="relative flex min-h-[82vh] flex-col justify-between overflow-hidden border-b border-[var(--border-dark)] bg-[#101114] text-[#F5F3EE]"
     >
       {/* Parallax Atmospheric Backdrop (Video-ready with verified high-res still fallback) */}
       <motion.div
@@ -91,14 +115,20 @@ export function CinematicHero({
             className="animate-ambient-drift object-cover opacity-70"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#101317] via-[#101317]/84 to-[#101317]/38" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#101317] via-transparent to-[#101317]/60" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#101114] via-[#101114]/84 to-[#101114]/38" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#101114] via-transparent to-[#101114]/60" />
         <div className="spatial-grid-bg absolute inset-0 opacity-45" />
+        {!prefersReduced ? (
+          <motion.div
+            style={{ background: atmosphericGlow }}
+            className="absolute inset-0"
+          />
+        ) : null}
       </motion.div>
 
       <motion.div
         style={prefersReduced ? undefined : { y: contentY }}
-        className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+        className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
       >
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           {/* Left 8 Columns: Monumental Typography & Command Search */}
@@ -108,9 +138,9 @@ export function CinematicHero({
                 <span className="h-2 w-2 rounded-full bg-[var(--accent-lime)]" />
                 {localityName ? `${localityName} · ${cityName}` : `${cityName} · Andhra Pradesh`}
               </span>
-              <span className="font-mono-tech hidden items-center gap-1.5 rounded-md border border-[var(--border-dark)] bg-[#101317]/80 px-2.5 py-1 text-[11px] text-[var(--text-on-dark-muted)] sm:inline-flex">
+              <span className="font-mono-tech hidden items-center gap-1.5 rounded-md border border-[var(--border-dark)] bg-[#101114]/80 px-2.5 py-1 text-[11px] text-[var(--text-on-dark-muted)] sm:inline-flex">
                 <Compass className="h-3 w-3 text-[var(--accent-coral)]" aria-hidden="true" />
-                16.5062° N · 80.6480° E
+                Krishna Riverfront · Pilot Launch
               </span>
               {totalLiveCount > 0 ? (
                 <span className="font-mono-tech inline-flex items-center rounded-md bg-[var(--accent-lime-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-lime)]">
@@ -124,25 +154,28 @@ export function CinematicHero({
             </div>
 
             <div className="space-y-4">
-              <h1 className="font-display text-4xl font-extrabold leading-[1.03] tracking-tight text-[#F5F2EB] sm:text-5xl lg:text-[4rem]">
+              <p className="font-mono-tech text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-lime)]">
+                Discover. Connect. Experience.
+              </p>
+              <h1 className="font-display text-4xl font-extrabold leading-[1.03] tracking-tight text-[#F5F3EE] sm:text-5xl lg:text-[4rem]">
                 {localityName ? (
                   <>
-                    Your city has a{" "}
-                    <span className="text-[var(--accent-coral)]">different</span>{" "}
-                    side in {localityName}.
+                    {localityName}, there&apos;s{" "}
+                    <span className="text-[var(--accent-coral)]">more</span>{" "}
+                    to experience.
                   </>
                 ) : (
                   <>
-                    Your city has a{" "}
-                    <span className="text-[var(--accent-coral)]">different</span>{" "}
-                    side.
+                    {cityName}, there&apos;s{" "}
+                    <span className="text-[var(--accent-coral)]">more</span>{" "}
+                    to experience.
                   </>
                 )}
               </h1>
 
               <p className="max-w-2xl text-base leading-relaxed text-[#CBD3DA] sm:text-lg">
-                Find floodlit turfs, acoustic courtyard nights, local hobby
-                circles, and verified city gatherings in {cityName}.
+                Live music and nightlife, floodlit sports turfs, karaoke nights,
+                local hobby circles, and weekend gatherings across {cityName}.
               </p>
             </div>
 
@@ -200,7 +233,24 @@ export function CinematicHero({
               </div>
             </form>
 
-            {/* Disciplined Quick-Filter Links (Clean Architectural Row, Low Visual Noise) */}
+            {/* Primary & Secondary Hero Actions + Quick-Filter Links */}
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/explore"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-coral)] px-5 text-xs font-bold uppercase tracking-[0.08em] text-[#101114] transition-all hover:bg-[var(--accent-coral-hover)] active:scale-[0.98]"
+              >
+                <span>Explore Experiences</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/organiser/onboarding"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[var(--border-dark-strong)] bg-[#1B222A]/85 px-5 text-xs font-semibold uppercase tracking-[0.08em] text-[#F5F3EE] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)]"
+              >
+                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Host an Experience</span>
+              </Link>
+            </div>
+
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#CBD3DA]">
               <Link
                 href="/explore?date=today"
@@ -324,6 +374,21 @@ export function CinematicHero({
           </div>
         </div>
       </motion.div>
+
+      {/* Subtle Scroll Indicator */}
+      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between px-4 pb-5 text-[11px] text-[#8E9AA5] sm:px-6 lg:px-8">
+        <span className="font-mono-tech uppercase tracking-[0.14em]">
+          Scroll to explore {cityName}
+        </span>
+        <motion.span
+          aria-hidden="true"
+          animate={prefersReduced ? undefined : { y: [0, 4, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+          className="inline-flex items-center gap-1 text-[var(--accent-coral)]"
+        >
+          <ChevronDown className="h-4 w-4" />
+        </motion.span>
+      </div>
     </section>
   );
 }

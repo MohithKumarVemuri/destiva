@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { EventCard } from "@/components/events/event-card";
 import { CinematicHero } from "@/components/home/cinematic-hero";
 import { CinematicIntro } from "@/components/home/cinematic-intro";
+import { DiscoveryLanesBrowser } from "@/components/home/discovery-lanes-browser";
 import { VijayawadaAtlas } from "@/components/home/vijayawada-atlas";
 import {
   Reveal,
@@ -116,6 +117,18 @@ async function DiscoverContent() {
         totalLiveCount={totalLiveCount}
         localityCount={(selectedCity?.localities ?? []).length || 11}
         featuredEvent={todaySpotlight}
+      />
+
+      <DiscoveryLanesBrowser
+        cityName={activeCityName}
+        totalLiveCount={totalLiveCount}
+        weekendCount={feed.thisWeekend.length}
+        categoryCounts={{
+          "music-live": feed.musicAndNightlife.length,
+          sports: feed.sportsAndTurfs.length,
+          "karaoke-open-mic": 0,
+          "meetups-community": feed.communityAndOutdoor.length,
+        }}
       />
 
       {hasAnyListings ? (

@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { LocalityAutocomplete } from "@/components/ui/locality-autocomplete";
 import type {
   CategoryNode,
   LocalitySummary,
@@ -458,30 +459,22 @@ export function ExploreFilters({
                     </select>
                   </label>
 
-                  <label
-                    htmlFor="explore-filter-locality"
-                    className="font-mono-tech block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]"
-                  >
-                    Neighbourhood
-                    <select
-                      id="explore-filter-locality"
-                      name="locality"
+                  <div className="font-mono-tech block text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <span className="mb-1 block">Neighbourhood</span>
+                    <LocalityAutocomplete
+                      compact
+                      localities={localities}
+                      cityName="Vijayawada"
                       value={values.locality}
-                      onChange={(e) => {
-                        const next = { ...values, locality: e.target.value };
+                      onChange={(slug) => {
+                        const next = { ...values, locality: slug };
                         setValues(next);
                         pushParams(next);
                       }}
-                      className="mt-1 block min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-sans text-xs font-medium text-[var(--text-primary)]"
-                    >
-                      <option value="">All neighbourhoods</option>
-                      {localities.map((loc) => (
-                        <option key={loc.id} value={loc.slug}>
-                          {loc.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      placeholder="All neighbourhoods..."
+                      emptyOptionLabel="All neighbourhoods"
+                    />
+                  </div>
 
                   <label
                     htmlFor="explore-filter-price"

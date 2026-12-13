@@ -19,13 +19,22 @@ interface IntroScene {
 
 const INTRO_SCENES: readonly IntroScene[] = [
   {
+    id: "awakening",
+    eyebrow: "Scene 00 · City Awakening",
+    headline: "",
+    subline: "",
+    imageSrc: "/images/hero-vijayawada-night.jpg",
+    imageAlt: "Vijayawada dusk skyline emerging from darkness",
+    durationMs: 1100,
+  },
+  {
     id: "riverfront",
     eyebrow: "Scene 01 · Vijayawada",
     headline: "Above the Krishna River at dusk",
     subline: "Prakasam Barrage, riverside lanes, and the city after sunset.",
     imageSrc: "/images/hero-vijayawada-night.jpg",
     imageAlt: "Twilight view of Prakasam Barrage and the Krishna River in Vijayawada",
-    durationMs: 1650,
+    durationMs: 1450,
   },
   {
     id: "experiences",
@@ -34,7 +43,7 @@ const INTRO_SCENES: readonly IntroScene[] = [
     subline: "Benz Circle · MG Road · Patamata · Labbipet",
     imageSrc: "/images/section-night-sports.jpg",
     imageAlt: "Floodlit evening sports turf and local social gatherings",
-    durationMs: 1750,
+    durationMs: 1550,
   },
   {
     id: "wordmark",
@@ -43,7 +52,7 @@ const INTRO_SCENES: readonly IntroScene[] = [
     subline: "Curated city discovery across Vijayawada.",
     imageSrc: "/images/section-night-music.jpg",
     imageAlt: "Intimate live acoustic performance under courtyard lights",
-    durationMs: 1300,
+    durationMs: 1250,
   },
   {
     id: "tagline",
@@ -52,7 +61,7 @@ const INTRO_SCENES: readonly IntroScene[] = [
     subline: "Discover. Connect. Experience.",
     imageSrc: "/images/editorial-drives.jpg",
     imageAlt: "Morning riders along the Vijayawada riverside road",
-    durationMs: 2200,
+    durationMs: 2000,
   },
 ];
 
@@ -73,14 +82,27 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
   useEffect(() => {
     if (prefersReduced) return;
     try {
+      const params = new URLSearchParams(window.location.search);
+      const forceIntro = params.get("intro") === "1";
       const seen = window.localStorage.getItem(INTRO_SEEN_KEY);
-      if (!seen) {
+      if (forceIntro || !seen) {
         const frame = window.requestAnimationFrame(() => setOpen(true));
         return () => window.cancelAnimationFrame(frame);
       }
     } catch {
       // Ignore storage access restrictions
     }
+  }, [prefersReduced]);
+
+  useEffect(() => {
+    function handleReplayEvent() {
+      if (prefersReduced) return;
+      setSceneIndex(0);
+      setMuted(true);
+      setOpen(true);
+    }
+    window.addEventListener("destiva:replay-intro", handleReplayEvent);
+    return () => window.removeEventListener("destiva:replay-intro", handleReplayEvent);
   }, [prefersReduced]);
 
   useEffect(() => {
@@ -156,7 +178,7 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35 }}
-            className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#0B0E11] text-[#F5F2EB]"
+            className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#101114] text-[#F5F3EE]"
           >
             {/* Optional Supplied Video Asset with Seamless Photographic Fallback */}
             <div className="absolute inset-0">
@@ -177,11 +199,30 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
                 </video>
               ) : null}
 
+              {activeScene.id === "awakening" ? (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#101114]">
+                  <motion.div
+                    initial={{ scaleX: 0, opacity: 0.2, x: "-35%" }}
+                    animate={{ scaleX: 1, opacity: 1, x: "35%" }}
+                    transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-[2px] w-72 origin-left bg-gradient-to-r from-transparent via-[#E64A19] to-[#F5F3EE] shadow-[0_0_24px_rgba(230,74,25,0.65)] sm:w-[28rem]"
+                  />
+                </div>
+              ) : null}
+
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeScene.id}
-                  initial={{ opacity: 0.35, scale: 1.05 }}
-                  animate={{ opacity: videoAvailable ? 0.35 : 0.72, scale: 1 }}
+                  initial={{ opacity: activeScene.id === "awakening" ? 0.05 : 0.35, scale: 1.05 }}
+                  animate={{
+                    opacity:
+                      activeScene.id === "awakening"
+                        ? 0.08
+                        : videoAvailable
+                          ? 0.35
+                          : 0.72,
+                    scale: 1,
+                  }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
                   className="absolute inset-0"

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
+import { getServerEnv } from "@/config/env";
 import type { AppDatabase } from "@/db";
 import {
   bookings,
@@ -241,13 +242,30 @@ export const eventWriteSchema = z
       .optional()
       .transform((v) => (v && v.length > 0 ? v : null))
       .refine(
-        (v) =>
-          v === null ||
-          v.startsWith("/api/uploads/posters/") ||
-          v.startsWith("/demo-posters/") ||
-          /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(
-            v,
-          ),
+        (v) => {
+          if (v === null) return true;
+          if (
+            v.startsWith("/api/uploads/posters/") ||
+            v.startsWith("/demo-posters/")
+          ) {
+            return true;
+          }
+          try {
+            const parsed = new URL(v);
+            if (parsed.protocol !== "https:") return false;
+            const env = getServerEnv();
+            const bucket = env.SUPABASE_STORAGE_BUCKET || "posters";
+            const expectedPrefix = `/storage/v1/object/public/${bucket}/`;
+            if (!parsed.pathname.startsWith(expectedPrefix)) return false;
+            if (env.NEXT_PUBLIC_SUPABASE_URL) {
+              const allowedHost = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname;
+              return parsed.hostname === allowedHost;
+            }
+            return /^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname);
+          } catch {
+            return false;
+          }
+        },
         "Poster must be uploaded or chosen from valid assets.",
       ),
     targetStatus: z

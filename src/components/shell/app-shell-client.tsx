@@ -344,7 +344,7 @@ export function AppShellClient({
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="font-mono-tech inline-flex items-center rounded-md border border-[var(--border-dark)] bg-[var(--surface-slate)] px-2.5 py-1 text-[10px] text-[var(--text-on-dark-muted)]">
-                  16.5062° N · 80.6480° E
+                  Krishna Riverfront · Vijayawada
                 </span>
                 {isDemoMode ? (
                   <span className="font-mono-tech inline-flex items-center rounded-md border border-[var(--accent-lime)]/30 bg-[var(--accent-lime-soft)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-lime)]">
@@ -439,6 +439,21 @@ export function AppShellClient({
                   <Link href="/auth/login" className="hover:text-[var(--accent-lime)]">
                     Sign in
                   </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (pathname === "/") {
+                        window.dispatchEvent(new Event("destiva:replay-intro"));
+                      } else {
+                        router.push("/?intro=1");
+                      }
+                    }}
+                    className="cursor-pointer text-left hover:text-[var(--accent-lime)]"
+                  >
+                    Replay intro
+                  </button>
                 </li>
               </ul>
             </div>

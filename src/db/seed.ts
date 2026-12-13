@@ -37,6 +37,16 @@ const VIJAYAWADA_LOCALITIES = [
   { name: "Poranki", slug: "poranki", latitude: 16.4743, longitude: 80.7069, sortOrder: 9 },
   { name: "Tadepalli", slug: "tadepalli", latitude: 16.4667, longitude: 80.6, sortOrder: 10 },
   { name: "Auto Nagar", slug: "auto-nagar", latitude: 16.4922, longitude: 80.6778, sortOrder: 11 },
+  { name: "Gunadala", slug: "gunadala", latitude: 16.5205, longitude: 80.6642, sortOrder: 12 },
+  { name: "Ramavarappadu", slug: "ramavarappadu", latitude: 16.5219, longitude: 80.6763, sortOrder: 13 },
+  { name: "Enikepadu", slug: "enikepadu", latitude: 16.5192, longitude: 80.7032, sortOrder: 14 },
+  { name: "Currency Nagar", slug: "currency-nagar", latitude: 16.5162, longitude: 80.6675, sortOrder: 15 },
+  { name: "Ajit Singh Nagar", slug: "ajit-singh-nagar", latitude: 16.5356, longitude: 80.6401, sortOrder: 16 },
+  { name: "Satyanarayanapuram", slug: "satyanarayanapuram", latitude: 16.5256, longitude: 80.6311, sortOrder: 17 },
+  { name: "One Town", slug: "one-town", latitude: 16.5131, longitude: 80.6122, sortOrder: 18 },
+  { name: "Kothapet", slug: "kothapet", latitude: 16.5186, longitude: 80.6194, sortOrder: 19 },
+  { name: "Suryaraopet", slug: "suryaraopet", latitude: 16.5096, longitude: 80.6368, sortOrder: 20 },
+  { name: "Vidyadharapuram", slug: "vidyadharapuram", latitude: 16.5262, longitude: 80.5985, sortOrder: 21 },
 ] as const;
 
 const EXPANSION_CITY_LOCALITIES: Record<

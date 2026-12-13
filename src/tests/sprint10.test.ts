@@ -236,13 +236,40 @@ describe("Sprint 5.0 — Production Engineering, Security, Concurrency & Complia
       new Set(),
       { allowDemoContent: true },
     );
-    // Find another upcoming published event (not full)
+    // Find another upcoming published event (not full), or reopen the seeded free event if earlier concurrency test filled it
     const nowMs = Date.now();
-    const openEvent = freeEvents.find(
+    let openEvent = freeEvents.find(
       (e) =>
         e.availability.canBook &&
         new Date(e.endAt).getTime() > nowMs + 60_000,
     );
+    if (!openEvent) {
+      const candidate =
+        freeEvents.find((e) => new Date(e.endAt).getTime() > nowMs + 60_000) ??
+        freeEvents[0];
+      if (candidate) {
+        await db
+          .update(events)
+          .set({
+            capacity: 25,
+            registeredCount: 0,
+            capacityReliable: true,
+            status: "published",
+          })
+          .where(eq(events.id, candidate.id));
+        const { events: refreshed } = await searchPublishedEvents(
+          db,
+          { citySlug: "vijayawada", priceMode: "free", limit: 20 },
+          new Set(),
+          { allowDemoContent: true },
+        );
+        openEvent = refreshed.find(
+          (e) =>
+            e.availability.canBook &&
+            new Date(e.endAt).getTime() > nowMs + 60_000,
+        );
+      }
+    }
     assert.ok(openEvent);
 
     await toggleSavedEvent(db, {
