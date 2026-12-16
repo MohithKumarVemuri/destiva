@@ -82,8 +82,10 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
   useEffect(() => {
     if (prefersReduced) return;
     try {
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
       const params = new URLSearchParams(window.location.search);
       const forceIntro = params.get("intro") === "1";
+      if (conn?.saveData && !forceIntro) return;
       const seen = window.localStorage.getItem(INTRO_SEEN_KEY);
       if (forceIntro || !seen) {
         const frame = window.requestAnimationFrame(() => setOpen(true));

@@ -1,5 +1,6 @@
 import { count } from "drizzle-orm";
-import { ShieldCheck } from "lucide-react";
+import { Play, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdminFinanceConsole } from "@/components/admin/admin-finance-console";
@@ -51,18 +52,27 @@ async function AdminContent() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[var(--border-dark-strong)] bg-[#101317] p-6 text-[#F5F2EB]">
-        <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-coral)]/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-coral)]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Trust, Verification &amp; Moderation Console
-        </span>
-        <h1 className="mt-3 font-display text-2xl font-bold">
-          Platform Moderation · {user.displayName}
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-on-dark-muted)]">
-          Server-verified admin workspace for verifying organisers &amp; venues,
-          reviewing pending event submissions, and resolving safety reports.
-        </p>
+      <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-dark-strong)] bg-[#171717] p-6 text-[#F4F1EA] sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[#C65336]/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#C65336]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Trust, Verification &amp; Moderation Console
+          </span>
+          <h1 className="mt-3 font-display text-2xl font-bold">
+            Platform Moderation · {user.displayName}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-on-dark-muted)]">
+            Server-verified admin workspace for verifying organisers &amp; venues,
+            reviewing pending event submissions, and resolving safety reports.
+          </p>
+        </div>
+        <Link
+          href="/?intro=1"
+          className="inline-flex min-h-[40px] shrink-0 items-center gap-2 self-start rounded-full border border-white/20 bg-white/5 px-4 text-xs font-medium text-[#F4F1EA] transition-colors hover:border-[#C65336] hover:text-[#C65336] sm:self-center"
+        >
+          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+          Preview first-visit intro
+        </Link>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
