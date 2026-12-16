@@ -23,8 +23,8 @@ export function BrandLogo({
         aria-hidden="true"
         className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-105 ${
           isLight
-            ? "border-[rgba(245,243,238,0.18)] bg-[#14171C] shadow-inner shadow-black/40"
-            : "border-[#101114]/15 bg-[#101114]"
+            ? "border-[rgba(244,241,234,0.2)] bg-[#171717]"
+            : "border-[#171717]/15 bg-[#171717]"
         }`}
       >
         <svg
@@ -37,24 +37,24 @@ export function BrandLogo({
           {/* Architectural D Portal */}
           <path
             d="M6.5 6H13.5C18.1944 6 22 9.58172 22 14C22 18.4183 18.1944 22 13.5 22H6.5V6Z"
-            stroke="#F5F3EE"
+            stroke="#F4F1EA"
             strokeWidth="2.3"
             strokeLinejoin="round"
           />
           {/* Inner Portal Arc */}
           <path
             d="M10.5 10H13.5C15.7091 10 17.5 11.7909 17.5 14C17.5 16.2091 15.7091 18 13.5 18H10.5V10Z"
-            stroke="rgba(245, 243, 238, 0.32)"
+            stroke="rgba(244, 241, 234, 0.34)"
             strokeWidth="1.2"
           />
-          {/* Urban Vermilion Compass Beacon */}
-          <circle cx="13.5" cy="14" r="2.6" fill="#E64A19" />
+          {/* Vermilion Beacon */}
+          <circle cx="13.5" cy="14" r="2.6" fill="#C65336" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">
         <span
-          className={`font-display text-[15px] font-extrabold tracking-[0.18em] uppercase ${
-            isLight ? "text-[#F5F3EE]" : "text-[var(--text-primary)]"
+          className={`font-sans text-[15px] font-bold tracking-[0.18em] uppercase ${
+            isLight ? "text-[#F4F1EA]" : "text-[#171717]"
           }`}
         >
           {brandConfig.name}

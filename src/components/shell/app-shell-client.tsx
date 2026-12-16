@@ -36,6 +36,14 @@ interface AppShellClientProps {
   isDemoMode: boolean;
 }
 
+const DESKTOP_NAV = [
+  { href: "/", label: "Discover" },
+  { href: "/explore", label: "Explore" },
+  { href: "/categories/music-live", label: "Events" },
+  { href: "/categories/sports", label: "Sports" },
+  { href: "/categories/meetups-community", label: "Communities" },
+] as const;
+
 const ATTENDEE_NAV = [
   { href: "/", label: "Discover", icon: Compass },
   { href: "/explore", label: "Explore", icon: Search },
@@ -113,7 +121,6 @@ export function AppShellClient({
   const isVenueManager =
     roles.includes("venue_manager") || roles.includes("admin");
   const isAdmin = roles.includes("admin");
-  const hasAnyWorkspace = isOrganiser || isVenueManager || isAdmin;
 
   const isFullBleedPage =
     pathname === "/" ||
@@ -123,22 +130,22 @@ export function AppShellClient({
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Nocturnal Architectural Sticky Header */}
+      {/* Independent Editorial Paper Header */}
       <motion.header
         animate={{ y: headerHidden && !menuOpen ? "-100%" : "0%" }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
         className={`sticky top-0 z-30 border-b transition-colors duration-300 ${
           isScrolled
-            ? "border-[var(--border-dark-strong)] bg-[#101317]/95 backdrop-blur-md shadow-lg shadow-black/15"
-            : "border-[var(--border-dark)] bg-[#101317]"
+            ? "border-[#D8D2C8] bg-[#F4F1EA]/95 backdrop-blur-md shadow-sm shadow-black/5"
+            : "border-[#D8D2C8] bg-[#F4F1EA]"
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <BrandLogo tone="light" />
+            <BrandLogo tone="dark" />
             <span
               aria-hidden="true"
-              className="hidden h-5 w-px bg-[var(--border-dark-strong)] sm:inline-block"
+              className="hidden h-4 w-px bg-[#D8D2C8] sm:inline-block"
             />
             <LocationSelector
               cities={cities}
@@ -151,7 +158,7 @@ export function AppShellClient({
             aria-label="Primary navigation"
             className="hidden items-center gap-6 lg:flex"
           >
-            {ATTENDEE_NAV.map((item) => {
+            {DESKTOP_NAV.map((item) => {
               const active =
                 item.href === "/"
                   ? pathname === "/"
@@ -162,8 +169,8 @@ export function AppShellClient({
                   href={item.href}
                   className={`relative inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center px-1 text-[13px] font-medium transition-colors ${
                     active
-                      ? "font-semibold text-[var(--accent-lime)]"
-                      : "text-[var(--text-on-dark-muted)] hover:text-[var(--text-on-dark)]"
+                      ? "font-semibold text-[#171717]"
+                      : "text-[#77736D] hover:text-[#171717]"
                   }`}
                 >
                   {item.label}
@@ -171,7 +178,7 @@ export function AppShellClient({
                     <motion.span
                       layoutId="desktop-nav-underline"
                       aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-[12px] h-[2px] bg-[var(--accent-lime)]"
+                      className="absolute inset-x-0 -bottom-[12px] h-[2px] bg-[#C65336]"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
                     />
                   ) : null}
@@ -180,16 +187,14 @@ export function AppShellClient({
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            {!hasAnyWorkspace ? (
-              <Link
-                href="/organiser/onboarding"
-                className="hidden min-h-[38px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[var(--border-dark)] bg-[var(--surface-slate)]/70 px-3 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)] hover:text-[var(--accent-lime)] md:inline-flex"
-              >
-                <PlusCircle className="h-3.5 w-3.5 text-[var(--accent-coral)]" />
-                Host an experience
-              </Link>
-            ) : null}
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/explore"
+              aria-label="Search experiences"
+              className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#D8D2C8] bg-[#FAF8F4] text-[#171717] transition-colors hover:border-[#171717] sm:inline-flex"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </Link>
 
             {user ? (
               <div className="flex items-center gap-2" ref={menuRef}>
@@ -204,16 +209,16 @@ export function AppShellClient({
                         prev === pathname ? null : pathname,
                       )
                     }
-                    className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-2 rounded-lg border border-[var(--border-dark-strong)] bg-[var(--surface-slate)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-lime)]"
+                    className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-2 rounded-full border border-[#D8D2C8] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-semibold text-[#171717] transition-colors hover:border-[#171717]"
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--accent-coral)] text-[11px] font-bold text-[var(--surface-midnight)]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[11px] font-bold text-[#F4F1EA]">
                       {user.displayName.slice(0, 1).toUpperCase()}
                     </span>
                     <span className="hidden max-w-[120px] truncate sm:inline">
                       {user.displayName}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 text-[var(--text-on-dark-muted)] transition-transform ${
+                      className={`h-3.5 w-3.5 text-[#77736D] transition-transform ${
                         menuOpen ? "rotate-180" : ""
                       }`}
                       aria-hidden="true"
@@ -305,13 +310,13 @@ export function AppShellClient({
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href="/auth/login"
-                  className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center rounded-lg border border-[var(--border-dark-strong)] bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[var(--text-on-dark)] transition-colors hover:border-[var(--text-on-dark)] sm:text-[13px]"
+                  className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center rounded-full border border-[#D8D2C8] bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[#171717] transition-colors hover:border-[#171717] sm:text-[13px]"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="hidden min-h-[38px] shrink-0 whitespace-nowrap items-center rounded-lg bg-[var(--accent-coral)] px-4 py-1.5 text-xs font-semibold text-[var(--surface-midnight)] transition-colors hover:bg-[var(--accent-coral-hover)] sm:inline-flex sm:text-[13px]"
+                  className="hidden min-h-[38px] shrink-0 whitespace-nowrap items-center rounded-full bg-[#171717] px-4 py-1.5 text-xs font-semibold text-[#F4F1EA] transition-colors hover:bg-[#2B2A27] sm:inline-flex sm:text-[13px]"
                 >
                   Join
                 </Link>

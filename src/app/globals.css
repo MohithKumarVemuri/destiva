@@ -1,64 +1,65 @@
 @import "tailwindcss";
 
 :root {
-  /* DESTIVA Sprint 5.0 — Carbon Charcoal, Warm Ivory & Urban Vermilion */
-  --surface-midnight: #101114;
-  --surface-slate: #202A32;
-  --surface-slate-elevated: #27333D;
-  --surface-cloud: #F5F3EE;
-  --surface-paper: #FFFFFF;
+  /* DESTIVA — Independent City Culture Editorial Design System */
+  --surface-midnight: #171717;
+  --surface-slate: #22211F;
+  --surface-slate-elevated: #2B2A27;
+  --surface-cloud: #F4F1EA;
+  --surface-paper: #FAF8F4;
 
-  --accent-coral: #E64A19;
-  --accent-coral-hover: #D44012;
-  --accent-coral-soft: #FFEBE5;
-  --accent-coral-ink: #8E2C12;
+  --accent-coral: #C65336;
+  --accent-coral-hover: #AF4429;
+  --accent-coral-soft: #F7E6E0;
+  --accent-coral-ink: #7A2B18;
 
-  --accent-lime: #C9F36A;
-  --accent-lime-hover: #B8E652;
-  --accent-lime-soft: rgba(201, 243, 106, 0.16);
-  --accent-lime-ink: #101114;
+  /* Restrained secondary highlight (replaces neon lime with warm paper/stone contrast) */
+  --accent-lime: #F4F1EA;
+  --accent-lime-hover: #E8E2D6;
+  --accent-lime-soft: rgba(244, 241, 234, 0.14);
+  --accent-lime-ink: #171717;
 
-  /* Light-surface & compatibility tokens */
-  --bg-canvas: #F5F3EE;
-  --bg-surface: #FFFFFF;
-  --bg-secondary: #ECE8DE;
-  --bg-muted: #E6E1D5;
-  --bg-elevated: #FAF8F3;
+  /* Light-surface & primary editorial paper canvas tokens */
+  --bg-canvas: #F4F1EA;
+  --bg-surface: #FAF8F4;
+  --bg-secondary: #EAE5DA;
+  --bg-muted: #E2DDD1;
+  --bg-elevated: #FFFFFF;
 
-  --brand-primary: #101114;
-  --brand-primary-hover: #202A32;
-  --brand-primary-soft: #E6ECE8;
+  --brand-primary: #171717;
+  --brand-primary-hover: #2B2A27;
+  --brand-primary-soft: #E8E3D9;
 
-  --text-primary: #101114;
-  --text-secondary: #3E4A54;
-  --text-muted: #5F6C77;
-  --text-inverse: #F5F3EE;
-  --text-on-dark: #F5F3EE;
-  --text-on-dark-muted: #9BA7B2;
+  --text-primary: #171717;
+  --text-secondary: #4B4843;
+  --text-muted: #77736D;
+  --text-inverse: #F4F1EA;
+  --text-on-dark: #F4F1EA;
+  --text-on-dark-muted: #A9A49B;
 
   /* Category & Editorial Highlight Tokens */
-  --accent-gold: #D5A84F;
-  --accent-gold-soft: #FBF4E2;
-  --accent-gold-ink: #6D4F11;
+  --accent-gold: #A67C37;
+  --accent-gold-soft: #F5EFE2;
+  --accent-gold-ink: #5E4417;
 
-  --accent-amber: #D5A84F;
-  --accent-amber-ink: #6D4F11;
-  --accent-amber-soft: #FBF4E2;
+  --accent-amber: #A67C37;
+  --accent-amber-ink: #5E4417;
+  --accent-amber-soft: #F5EFE2;
 
-  --accent-teal: #1D6E5C;
-  --accent-teal-ink: #153D32;
-  --accent-teal-soft: #E5EFEA;
+  --accent-teal: #2F5D50;
+  --accent-teal-ink: #1C3B32;
+  --accent-teal-soft: #E6EFEA;
 
-  --accent-terracotta: #FF704A;
-  --accent-terracotta-soft: #FFEBE5;
+  --accent-terracotta: #C65336;
+  --accent-terracotta-soft: #F7E6E0;
 
-  --accent-indigo: #394867;
-  --accent-indigo-soft: #ECEFF5;
+  --accent-indigo: #3B4454;
+  --accent-indigo-soft: #ECEEF2;
 
-  --border-subtle: #DFDBD0;
-  --border-strong: #C4BEB0;
-  --border-dark: rgba(245, 242, 235, 0.14);
-  --border-dark-strong: rgba(245, 242, 235, 0.28);
+  --border-subtle: #D8D2C8;
+  --border-strong: #BDB5A7;
+  --border-dark: rgba(244, 241, 234, 0.14);
+  --border-dark-strong: rgba(244, 241, 234, 0.28);
 
   --status-success-bg: #E5EFE8;
   --status-success-fg: #153D32;
@@ -109,14 +110,14 @@
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
 
-  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
-  --font-heading: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-sora), var(--font-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-instrument-sans), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
-  background-color: var(--surface-midnight);
+  background-color: var(--bg-canvas);
   color: var(--text-primary);
   scroll-behavior: smooth;
 }
@@ -132,7 +133,8 @@ body {
 
 h1, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  font-weight: 400;
 }
 
 h2, h3, h4, .font-heading {

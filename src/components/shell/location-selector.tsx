@@ -65,15 +65,15 @@ export function LocationSelector({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--border-dark-strong)] bg-[var(--surface-slate)]/90 px-2.5 py-1.5 text-xs font-medium text-[var(--text-on-dark)] transition-colors hover:border-[var(--accent-coral)] sm:gap-1.5 sm:px-3 sm:text-[13px]"
+        className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#D8D2C8] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717] sm:gap-1.5 sm:px-3 sm:text-[13px]"
       >
         <MapPin
-          className="h-3.5 w-3.5 shrink-0 text-[var(--accent-coral)]"
+          className="h-3.5 w-3.5 shrink-0 text-[#C65336]"
           aria-hidden="true"
         />
         <span className="max-w-[90px] truncate sm:max-w-[190px]">{label}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-[var(--text-on-dark-muted)] transition-transform ${
+          className={`h-3.5 w-3.5 shrink-0 text-[#77736D] transition-transform ${
             open ? "rotate-180" : ""
           }`}
           aria-hidden="true"

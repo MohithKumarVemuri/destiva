@@ -154,7 +154,7 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35 }}
-            className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#101114] text-[#F5F3EE]"
+            className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#171717] text-[#F4F1EA]"
           >
             {/* Optional Supplied Video Asset with Seamless Photographic Fallback */}
             <div className="absolute inset-0">
@@ -264,19 +264,19 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-4"
                 >
-                  <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--accent-lime)]">
+                  <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.2em] text-[#A9A49B]">
                     {activeScene.eyebrow}
                   </p>
                   <h2
-                    className={`font-display font-extrabold tracking-tight text-[#F5F2EB] ${
+                    className={`font-display text-[#F4F1EA] ${
                       activeScene.id === "wordmark"
-                        ? "text-5xl tracking-[0.18em] sm:text-7xl"
+                        ? "text-5xl tracking-[0.14em] sm:text-7xl"
                         : "text-3xl sm:text-5xl lg:text-6xl"
                     }`}
                   >
                     {activeScene.headline}
                   </h2>
-                  <p className="mx-auto max-w-xl text-sm text-[#CBD3DA] sm:text-base">
+                  <p className="mx-auto max-w-xl text-sm text-[#D8D2C8] sm:text-base">
                     {activeScene.subline}
                   </p>
 
@@ -284,7 +284,7 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
                     <button
                       type="button"
                       onClick={dismissIntro}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[var(--accent-coral)] px-6 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-[#101317] transition-colors hover:bg-[var(--accent-coral-hover)]"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C65336] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#F4F1EA] transition-colors hover:bg-[#AF4429]"
                     >
                       <span>Explore {cityName}</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -307,7 +307,7 @@ export function CinematicIntro({ cityName = "Vijayawada" }: { cityName?: string 
                   <span
                     className={`block h-full transition-all duration-300 ${
                       idx <= sceneIndex
-                        ? "w-full bg-[var(--accent-lime)]"
+                        ? "w-full bg-[#C65336]"
                         : "w-0 bg-transparent"
                     }`}
                   />

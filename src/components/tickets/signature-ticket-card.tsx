@@ -101,12 +101,12 @@ function CategoryMotifOverlay({
 const STATUS_STYLE = {
   issued: {
     label: "Active Pass",
-    badgeClass: "bg-[#C9F36A] text-[#101317]",
+    badgeClass: "bg-[#F4F1EA] text-[#171717]",
     Icon: ShieldCheck,
   },
   checked_in: {
     label: "Checked In",
-    badgeClass: "bg-[#153D32] text-[#C9F36A] border border-[#C9F36A]/40",
+    badgeClass: "bg-[#1C3B32] text-[#F4F1EA] border border-[#F4F1EA]/25",
     Icon: CheckCircle2,
   },
   cancelled: {
@@ -444,7 +444,7 @@ export function SignatureTicketCard({
         </div>
 
         {ticket.checkedInAt ? (
-          <p className="font-mono-tech rounded-xl border border-[#C9F36A]/35 bg-[#153D32]/50 px-3 py-2 text-center text-[11px] font-semibold text-[var(--accent-lime)]">
+          <p className="font-mono-tech rounded-xl border border-[#F4F1EA]/25 bg-[#1C3B32]/50 px-3 py-2 text-center text-[11px] font-semibold text-[#F4F1EA]">
             Checked in at{" "}
             {new Intl.DateTimeFormat("en-IN", {
               dateStyle: "medium",
